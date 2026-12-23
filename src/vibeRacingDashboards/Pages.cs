@@ -2,7 +2,7 @@ using System.Windows.Input;
 using vibeRacingOverlays.Data.Engine.Modules;
 using vibeRacingOverlays.Data.Model;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>What you can open: each has its own window and screen. Saved by name.</summary>
     enum Dash { Driving, Overview, Field, Strategy, Track, Car }

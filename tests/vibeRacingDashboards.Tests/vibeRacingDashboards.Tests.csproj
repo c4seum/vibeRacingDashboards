@@ -7,11 +7,11 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <StartupObject>vibeRacingDashboard.Tests.Program</StartupObject>
+    <StartupObject>vibeRacingDashboards.Tests.Program</StartupObject>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\vibeRacingDashboard\vibeRacingDashboard.csproj" />
+    <ProjectReference Include="..\..\src\vibeRacingDashboards\vibeRacingDashboards.csproj" />
   </ItemGroup>
 
 </Project>

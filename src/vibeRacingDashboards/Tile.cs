@@ -6,7 +6,7 @@ using vibeRacingOverlays.App.Rendering;
 using vibeRacingOverlays.App.Widgets;
 using vibeRacingOverlays.Data.Model;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>What is the same for all tiles on one dashboard.</summary>
     sealed class Sheet

@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using vibeRacingOverlays.App.Panels;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>What the program remembers about one dashboard.</summary>
     sealed class DashSettings

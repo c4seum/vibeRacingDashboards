@@ -4,7 +4,7 @@ using vibeRacingOverlays.App.Panels;
 using vibeRacingOverlays.App.Rendering;
 using vibeRacingOverlays.Data.Model;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>The page on screen: puts the tiles in their grid and hands them the newest data.</summary>
     sealed class DashView : FrameworkElement

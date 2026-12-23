@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="vibeRacingDashboards">
+  <title>vibeRacingDashboards</title>
+  <path fill="#2A8FB5" d="M72 20H56A36 36 0 0 0 20 56V59.32L72 89.17ZM20 144.68V200A36 36 0 0 0 56 236H72V174.54Z"/>
+  <path fill="#DB4F4C" d="M83 20H146A90 90 0 0 1 224.47 65.93L179.37 91.83A38 38 0 0 0 146 72H83ZM236 144.68V146A90 90 0 0 1 146 236H83V180.85L128 206.68Z"/>
+  <path fill="#F4C02A" d="M20 72L128 134L236 72V132L128 194L20 132Z"/>
+</svg>

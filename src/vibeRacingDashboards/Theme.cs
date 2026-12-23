@@ -1,6 +1,6 @@
 using System.Windows.Media;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>The colours around the tiles. Everything in a tile has the colours of the widgets (StyleTokens of the overlays).</summary>
     static class Theme

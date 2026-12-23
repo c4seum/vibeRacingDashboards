@@ -6,7 +6,7 @@ using vibeRacingOverlays.Data.Engine.Modules;
 using vibeRacingOverlays.Data.Model;
 using Num = vibeRacingOverlays.App.Rendering.Fmt;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>All tiles you can put on a page. The widgets of the overlays get their settings here; those of the user don't count.</summary>
     static class Tiles

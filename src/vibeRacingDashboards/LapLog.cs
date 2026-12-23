@@ -1,7 +1,7 @@
 using vibeRacingOverlays.Data.Engine.Modules;
 using vibeRacingOverlays.Data.Model;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>One lap you drove. 0 = not known.</summary>
     sealed record LoggedLap(int Lap, double Time, double Fuel, int Pos, bool Pit, double Track);

@@ -7,7 +7,7 @@ using vibeRacingOverlays.Data.Model;
 using vibeRacingOverlays.Data.Telemetry;
 using Num = vibeRacingOverlays.App.Rendering.Fmt;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     // What the overlays have no widget for, made of the same parts, so it looks the same.
     // Cars are shown by number, class and brand. Never by name or customer id: iRacing wants consent for that

@@ -6,7 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using vibeRacingOverlays.App.Panels;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>
     /// A card for every dashboard: a picture of it, on which screen it goes, open and close. The colours and controls are
@@ -88,7 +88,7 @@ namespace vibeRacingDashboard
         /// <summary>A picture of the dashboard with the demo race, made with --previews.</summary>
         static ImageSource Picture(Dash d)
         {
-            var b = new BitmapImage(new Uri("pack://application:,,,/vibeRacingDashboard;component/Previews/" + d.ToString().ToLowerInvariant() + ".png"));
+            var b = new BitmapImage(new Uri("pack://application:,,,/vibeRacingDashboards;component/Previews/" + d.ToString().ToLowerInvariant() + ".png"));
             b.Freeze();
             return b;
         }

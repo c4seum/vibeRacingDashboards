@@ -1,5 +1,5 @@
 using System.IO;
-using vibeRacingDashboard;
+using vibeRacingDashboards;
 using vibeRacingOverlays.App.Core;
 using vibeRacingOverlays.App.Panels;
 using vibeRacingOverlays.App.Rendering;
@@ -8,7 +8,7 @@ using vibeRacingOverlays.Data.Engine.Modules;
 using vibeRacingOverlays.Data.Model;
 using vibeRacingOverlays.Data.Telemetry;
 
-namespace vibeRacingDashboard.Tests
+namespace vibeRacingDashboards.Tests
 {
     static class Program
     {
@@ -123,7 +123,7 @@ namespace vibeRacingDashboard.Tests
 
         static void SettingsFile()
         {
-            string dir = Path.Combine(Path.GetTempPath(), "vibeRacingDashboard-test-" + Guid.NewGuid().ToString("N"));
+            string dir = Path.Combine(Path.GetTempPath(), "vibeRacingDashboards-test-" + Guid.NewGuid().ToString("N"));
             string file = Path.Combine(dir, "dashboards.json");
             try
             {
@@ -174,7 +174,7 @@ namespace vibeRacingDashboard.Tests
         /// </summary>
         static void Drawn()
         {
-            var made = new[] { false, true }.AsParallel().Select(practice => vibeRacingDashboard.Program.Demo(practice)).ToArray();
+            var made = new[] { false, true }.AsParallel().Select(practice => vibeRacingDashboards.Program.Demo(practice)).ToArray();
             var race = made.First(x => x.Service.Latest.IsRace); var practice = made.First(x => !x.Service.Latest.IsRace);
             Equal("demo levert een race en een training", true, race.Service.Latest.Player != null && practice.Service.Latest.Player != null);
             var snaps = new[] { ("race", race.Service.Latest, race.Laps), ("training", practice.Service.Latest, practice.Laps), ("leeg", new RaceSnapshot { Connected = true }, new LapLog()) };
@@ -210,7 +210,7 @@ namespace vibeRacingDashboard.Tests
         /// <summary>Two programs with the same dashboards would write the same settings.</summary>
         static void OneAtATime()
         {
-            string dir = Path.Combine(Path.GetTempPath(), "vibeRacingDashboard-test-" + Guid.NewGuid().ToString("N"));
+            string dir = Path.Combine(Path.GetTempPath(), "vibeRacingDashboards-test-" + Guid.NewGuid().ToString("N"));
             using var data = new TelemetryService { Mode = SourceMode.IRacing };   // not started: this is about the lock
             bool shown = false, stopped = false;
             var frame = new System.Windows.Threading.DispatcherFrame();

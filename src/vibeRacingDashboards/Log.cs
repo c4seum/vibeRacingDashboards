@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     static class Log
     {

@@ -2,11 +2,12 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using vibeRacingOverlays.App.Core;
 using vibeRacingOverlays.App.Panels;
 using vibeRacingOverlays.Data.Engine;
 using vibeRacingOverlays.Data.Model;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>
     /// All dashboards with their windows and settings. This program puts a window with the list around it; another program can
@@ -29,11 +30,17 @@ namespace vibeRacingDashboard
         /// <summary>A dashboard was opened, closed or put on another screen.</summary>
         public event Action Changed;
 
-        /// <summary>The folder of the installed program, also when it runs inside another one: the same dashboards both ways.</summary>
-        public static string DefaultFolder { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "vibeRacingDashboard"); } }
+        /// <summary>vibeRacingDashboards, or with DEV behind it: a DEV build never touches the settings of an installed release.</summary>
+        public static string AppName { get { return BuildInfo.IsDev ? "vibeRacingDashboards DEV" : "vibeRacingDashboards"; } }
+
+        /// <summary>Like 2026.52.1.</summary>
+        public static string Version { get { return typeof(DashboardModule).Assembly.GetName().Version.ToString(3); } }
+
+        /// <summary>The folder of the program itself, also when it runs inside another one: the same dashboards both ways.</summary>
+        public static string DefaultFolder { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), BuildInfo.IsDev ? "vibeRacingDashboards-dev" : "vibeRacingDashboards"); } }
 
         /// <summary>The name of the lock, signals and settings that belong to a folder.</summary>
-        internal static string LockName(string folder) { return @"Local\vibeRacingDashboard-" + Path.GetFullPath(folder).TrimEnd('\\').ToLowerInvariant().Replace('\\', '/'); }
+        internal static string LockName(string folder) { return @"Local\vibeRacingDashboards-" + Path.GetFullPath(folder).TrimEnd('\\').ToLowerInvariant().Replace('\\', '/'); }
 
         /// <summary>Null when the dashboards of this folder already run, here or in another program: two would write the same settings.
         /// The running one is then asked to show itself.</summary>
@@ -48,6 +55,8 @@ namespace vibeRacingDashboard
             var m = new DashboardModule(telemetry, folder, one);
             m.On(LockName(folder) + "-show", show);
             m.On(LockName(folder) + "-exit", exit);
+            // the installer and the script for the DEV build only know the process
+            m.On(@"Local\vibeRacingDashboards-exit-" + Environment.ProcessId, exit);
             return m;
         }
 

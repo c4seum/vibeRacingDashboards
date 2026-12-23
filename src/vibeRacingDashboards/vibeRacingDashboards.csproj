@@ -10,12 +10,19 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <AssemblyName>vibeRacingDashboard</AssemblyName>
-    <RootNamespace>vibeRacingDashboard</RootNamespace>
-    <Version>0.3.0</Version>
-    <Product>vibeRacingDashboard</Product>
+    <AssemblyName>vibeRacingDashboards</AssemblyName>
+    <RootNamespace>vibeRacingDashboards</RootNamespace>
+    <!-- a property of its own: a program that contains the dashboards has another version -->
+    <Version Condition="'$(DashboardsVersion)' != ''">$(DashboardsVersion)</Version>
+    <Product>vibeRacingDashboards</Product>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <!-- vibeRacingHub sets this to its own copy: overlays and dashboards then share one engine -->
+  </PropertyGroup>
+
+  <!-- vibeRacingHub sets this to its own copy: overlays and dashboards then share one engine. By itself a DEV build takes the
+       working copy of the overlays next to this repository, if there is one; a release always the submodule. -->
+  <PropertyGroup Condition="'$(OverlaysSource)' == ''">
+    <OverlaysDev>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\vibeRacingOverlays\app\src\'))</OverlaysDev>
+    <OverlaysSource Condition="'$(ReleaseBuild)' != 'true' and Exists('$(OverlaysDev)')">$(OverlaysDev)</OverlaysSource>
     <OverlaysSource Condition="'$(OverlaysSource)' == ''">$(MSBuildThisFileDirectory)..\..\external\vibeRacingOverlays\src\</OverlaysSource>
   </PropertyGroup>
 
@@ -26,7 +33,7 @@
   <ItemGroup>
     <!-- the widgets of the overlays fill the tiles; with them comes the engine (vibeRacingOverlays.Data) -->
     <ProjectReference Include="$(OverlaysSource)vibeRacingOverlays.App\vibeRacingOverlays.App.csproj" />
-    <InternalsVisibleTo Include="vibeRacingDashboard.Tests" />
+    <InternalsVisibleTo Include="vibeRacingDashboards.Tests" />
     <InternalsVisibleTo Include="vibeRacingHub.Tests" />
     <InternalsVisibleTo Include="vibeRacingFpsTest" />
     <InternalsVisibleTo Include="vibeRacingWidgetTest" />

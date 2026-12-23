@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>One monitor, in physical pixels. Id is the device itself, so it stays the same when Windows numbers the screens again.</summary>
     sealed record ScreenInfo(string Id, int Left, int Top, int Width, int Height, bool Primary)

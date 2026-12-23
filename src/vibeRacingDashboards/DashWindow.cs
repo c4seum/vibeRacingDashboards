@@ -9,7 +9,7 @@ using vibeRacingOverlays.App.Panels;
 using vibeRacingOverlays.App.UI;
 using vibeRacingOverlays.Data.Model;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>
     /// The window of one dashboard: an ordinary, opaque window, or without a frame filling the chosen screen. It never takes
@@ -23,7 +23,7 @@ namespace vibeRacingDashboard
         public readonly Dash Dash;
 
         /// <summary>For the taskbar, also when another program shows the dashboards.</summary>
-        internal static readonly ImageSource AppIcon = BitmapFrame.Create(new Uri("pack://application:,,,/vibeRacingDashboard;component/app.ico"));
+        internal static readonly ImageSource AppIcon = BitmapFrame.Create(new Uri("pack://application:,,,/vibeRacingDashboards;component/app.ico"));
 
         public DashWindow(DashboardModule module, Dash dash)
         {

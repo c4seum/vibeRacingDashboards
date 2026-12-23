@@ -1,0 +1,45 @@
+# Publishes a release when a version tag is pushed:
+#   git tag v2026.52.1
+#   git push origin v2026.52.1
+# Builds the installer and the portable zip and attaches them to a GitHub Release, with the version's section of CHANGELOG.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build installer and portable zip
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          ./build-release.ps1 -Version $version
+
+      - name: Release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          ./external/vibeRacingOverlays/tools/changelog-section.ps1 -Version $version -Out release-notes.md -Changelog CHANGELOG.md
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: vibeRacingDashboards ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: |
+            dist/*.exe
+            dist/*.zip

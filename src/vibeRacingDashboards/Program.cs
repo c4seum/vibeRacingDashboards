@@ -11,7 +11,7 @@ using vibeRacingOverlays.Data.Engine;
 using vibeRacingOverlays.Data.Engine.Modules;
 using vibeRacingOverlays.Data.Model;
 
-namespace vibeRacingDashboard
+namespace vibeRacingDashboards
 {
     /// <summary>
     /// Options: --demo (a made-up race), --data FOLDER (settings and log somewhere else, for tests),
@@ -20,8 +20,6 @@ namespace vibeRacingDashboard
     /// </summary>
     static class Program
     {
-        const string Name = "vibeRacingDashboard";
-
         [STAThread]
         static int Main(string[] args)
         {
@@ -46,7 +44,7 @@ namespace vibeRacingDashboard
             using var module = DashboardModule.Open(null, Front, () => main?.Close(), folder);
             if (module == null) return 0;   // the running one shows its window
             module.Demo = args.Contains("--demo");
-            main = new Window { Title = Name, Content = module.CreateList(), Width = 1180, Height = 880, MinWidth = 420, MinHeight = 360, WindowStartupLocation = WindowStartupLocation.CenterScreen, UseLayoutRounding = true, Icon = DashWindow.AppIcon };
+            main = new Window { Title = BuildInfo.IsDev ? DashboardModule.AppName : DashboardModule.AppName + " " + DashboardModule.Version, Content = module.CreateList(), Width = 1180, Height = 880, MinWidth = 420, MinHeight = 360, WindowStartupLocation = WindowStartupLocation.CenterScreen, UseLayoutRounding = true, Icon = DashWindow.AppIcon };
             main.SourceInitialized += (s, e) => vibeRacingOverlays.App.UI.ThemeManager.ApplyTitleBar(main);
             main.SetResourceReference(Control.BackgroundProperty, "Bg");
             // before the windows of the dashboards close by themselves: that would count as closed by the user
@@ -111,7 +109,7 @@ namespace vibeRacingDashboard
         /// <summary>The list, without putting a window on screen.</summary>
         static int List(string file)
         {
-            string temp = Path.Combine(Path.GetTempPath(), "vibeRacingDashboard-" + Guid.NewGuid().ToString("N"));
+            string temp = Path.Combine(Path.GetTempPath(), "vibeRacingDashboards-" + Guid.NewGuid().ToString("N"));
             using (var module = DashboardModule.Open(null, () => { }, () => { }, temp))
             {
                 var list = new DashboardList(module);
