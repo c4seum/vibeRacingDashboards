@@ -22,6 +22,7 @@ dotnet run -c Release --project tests/vibeRacingDashboards.Tests
 - Alle dashboards als afbeelding: `vibeRacingDashboards.exe --snapshot MAP`.
 - Na een wijziging aan een pagina: `--previews src\vibeRacingDashboards\Previews` maakt de plaatjes van de lijst opnieuw.
 - `--data MAP` gebruikt een andere map voor de instellingen, `--demo` begint met een nagemaakte race.
+- `--update-feed BESTAND` toont de melding van een nieuwe versie, ook in een DEV-versie. In het bestand: `{ "tag_name": "v2099.1.1", "html_url": "https://github.com/c4seum/vibeRacingDashboards/releases" }`.
 
 ## Een release maken
 

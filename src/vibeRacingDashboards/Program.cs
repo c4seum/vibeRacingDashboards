@@ -15,6 +15,7 @@ namespace vibeRacingDashboards
 {
     /// <summary>
     /// Options: --demo (a made-up race), --data FOLDER (settings and log somewhere else, for tests),
+    /// --update-feed FILE-OR-URL (a made-up release, to see the notice about a new version; also in a DEV build),
     /// --snapshot FOLDER [PAGE] (draws every page, or one, with demo data, and the list, to PNG files and stops),
     /// --previews FOLDER (the pictures in the list).
     /// </summary>
@@ -44,7 +45,8 @@ namespace vibeRacingDashboards
             using var module = DashboardModule.Open(null, Front, () => main?.Close(), folder);
             if (module == null) return 0;   // the running one shows its window
             module.Demo = args.Contains("--demo");
-            main = new Window { Title = BuildInfo.IsDev ? DashboardModule.AppName : DashboardModule.AppName + " " + DashboardModule.Version, Content = module.CreateList(), Width = 1180, Height = 880, MinWidth = 420, MinHeight = 360, WindowStartupLocation = WindowStartupLocation.CenterScreen, UseLayoutRounding = true, Icon = DashWindow.AppIcon };
+            var list = new DashboardList(module);
+            main = new Window { Title = BuildInfo.IsDev ? DashboardModule.AppName : DashboardModule.AppName + " " + DashboardModule.Version, Content = list, Width = 1180, Height = 880, MinWidth = 420, MinHeight = 360, WindowStartupLocation = WindowStartupLocation.CenterScreen, UseLayoutRounding = true, Icon = DashWindow.AppIcon };
             main.SourceInitialized += (s, e) => vibeRacingOverlays.App.UI.ThemeManager.ApplyTitleBar(main);
             main.SetResourceReference(Control.BackgroundProperty, "Bg");
             // before the windows of the dashboards close by themselves: that would count as closed by the user
@@ -52,9 +54,14 @@ namespace vibeRacingDashboards
             app.SessionEnding += (s, e) => module.Dispose();
             // the dashboards from last time are back: the list then only waits in the taskbar
             if (module.Start() > 0) { main.WindowState = WindowState.Minimized; main.ShowActivated = false; }
+            // here and not in the module: inside another program that one tells about new versions
+            UpdateCheck.FeedOverride = Value("--update-feed");
+            using var updates = new UpdateWatch(Repository, DashboardModule.Version, () => module.Racing, list.ShowUpdate);
             app.Run(main);
             return 0;
         }
+
+        const string Repository = "c4seum/vibeRacingDashboards";
 
         /// <summary>The colours and controls of the overlays, for when no other program provides them.</summary>
         static void Look(Application app)

@@ -4,6 +4,9 @@ All notable changes to vibeRacingDashboards, newest first. Versions are `year.we
 
 ## [Unreleased]
 
+### Added
+- The list tells you when there is a new version, with a button to the download page. The app looks when it starts and twice a day, never during a race. Nothing is downloaded or installed by itself. Inside vibeRacingHub, the Hub does this.
+
 ## [2026.52.1] - 2026-12-23
 
 First release, as a beta. The dashboards were tested with a made-up race and in online practice, not yet in a full race.

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using vibeRacingOverlays.App.Core;
 using vibeRacingOverlays.App.Panels;
 
 namespace vibeRacingDashboards
@@ -19,6 +20,7 @@ namespace vibeRacingDashboards
         readonly UniformGrid cards = new UniformGrid { Margin = new Thickness(18, 4, 18, 18), VerticalAlignment = VerticalAlignment.Top };
         readonly CheckBox demo = new CheckBox { Content = "Demo race", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 0, 0, 0), ToolTip = "Fills all dashboards with a made-up race, to try them without iRacing" };
         readonly Dictionary<WidgetStyle, RadioButton> styles = new Dictionary<WidgetStyle, RadioButton>();
+        readonly ContentControl notice = new ContentControl { Focusable = false };
         bool filling;
 
         public DashboardList(DashboardModule module)
@@ -57,6 +59,8 @@ namespace vibeRacingDashboards
             var all = new DockPanel();
             DockPanel.SetDock(top, Dock.Top);
             all.Children.Add(top);
+            DockPanel.SetDock(notice, Dock.Top);
+            all.Children.Add(notice);
             all.Children.Add(new ScrollViewer { Content = cards, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             Content = all;
             cards.SizeChanged += (s, e) => { int fit = (int)(cards.ActualWidth / CardWidth); cards.Columns = fit >= 6 ? 6 : Math.Clamp(fit, 1, 3); };
@@ -70,6 +74,21 @@ namespace vibeRacingDashboards
             var t = new TextBlock { Text = text, Margin = margin, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             t.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
             return t;
+        }
+
+        /// <summary>A line above the cards: there is a newer release, with a button to its download page.</summary>
+        internal void ShowUpdate(UpdateInfo info)
+        {
+            var button = new Button { Content = "Download page", Height = 28, Padding = new Thickness(12, 0, 12, 0) };
+            button.Click += (s, e) => UpdateCheck.Open(info);
+            var line = new DockPanel();
+            DockPanel.SetDock(button, Dock.Right);
+            line.Children.Add(button);
+            line.Children.Add(new TextBlock { Text = "Version " + info.Version + " is available.", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
+            var card = new Border { Child = line, Margin = new Thickness(26, 0, 26, 8), Padding = new Thickness(14, 8, 8, 8), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1) };
+            card.SetResourceReference(Border.BackgroundProperty, "Card");
+            card.SetResourceReference(Border.BorderBrushProperty, "CardBorder");
+            notice.Content = card;
         }
 
         internal void Fill()

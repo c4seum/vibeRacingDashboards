@@ -33,6 +33,7 @@ namespace vibeRacingDashboards.Tests
             SettingsFile();
             Table();
             OneAtATime();
+            Updates();
             Drawn();
             GC.KeepAlive(app);
             Console.WriteLine(count - failed + " van " + count + " goed");
@@ -205,6 +206,89 @@ namespace vibeRacingDashboards.Tests
                             }
                         }
             foreach (var m in made) m.Service.Dispose();
+        }
+
+        /// <summary>The notice about a new release, with a made-up one: never GitHub itself.</summary>
+        static void Updates()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "vibeRacingDashboards-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            string feed = Path.Combine(dir, "feed.json");
+            void Feed(string json) { File.WriteAllText(feed, json); }
+            UpdateInfo Find(string mine) { UpdateInfo i = null; Pump(async () => i = await UpdateCheck.FindAsync("c4seum/vibeRacingDashboards", mine)); return i; }
+            const string Page = "https://github.com/c4seum/vibeRacingDashboards/releases/tag/v2026.53.1";
+            try
+            {
+                using (var dev = new UpdateWatch("c4seum/vibeRacingDashboards", "2026.52.1", () => false, i => { }))
+                    Equal("DEV kijkt niet, een release wel", !BuildInfo.IsDev, dev.Active);
+
+                UpdateCheck.FeedOverride = feed;
+                Equal("geen antwoord", null, Find("2026.52.1"));
+                Feed("{ \"tag_name\": \"v2026.53.1\", \"html_url\": \"" + Page + "\" }");
+                Equal("nieuwere release", "2026.53.1 " + Page, Find("2026.52.1") is UpdateInfo n ? n.Version + " " + n.Url : null);
+                Equal("nieuw jaar gaat voor de week", null, Find("2027.1.1"));
+                Equal("tweede versie in een week", "2026.53.1", Find("2026.52.12")?.Version);
+                Equal("dezelfde versie", null, Find("2026.53.1"));
+                Feed("{ \"tag_name\": \"v2026.53.1\", \"html_url\": \"file:///C:/x.exe\" }");
+                Equal("alleen een gewone webpagina", "https://github.com/c4seum/vibeRacingDashboards/releases/latest", Find("2026.52.1")?.Url);
+                Feed("{ \"tag_name\": \"v2026.53.1\", \"prerelease\": true }");
+                Equal("een proefversie telt niet", null, Find("2026.52.1"));
+                Feed("{ kapot");
+                Equal("onleesbaar antwoord", null, Find("2026.52.1"));
+
+                Equal("iRacing uit", false, UpdateWatch.Racing(false, new RaceSnapshot()));
+                Equal("sessie laadt nog", true, UpdateWatch.Racing(true, new RaceSnapshot()));
+                Equal("training", false, UpdateWatch.Racing(true, new RaceSnapshot { Connected = true }));
+                Equal("race", true, UpdateWatch.Racing(true, new RaceSnapshot { Connected = true, IsRace = true }));
+
+                Feed("{ \"tag_name\": \"v2026.53.1\", \"html_url\": \"" + Page + "\" }");
+                using var data = new TelemetryService { Mode = SourceMode.IRacing };   // not started
+                using var module = DashboardModule.Open(data, null, null, Path.Combine(dir, "dashboards"));
+                var list = new DashboardList(module);
+                bool race = true; int told = 0;
+                using var watch = new UpdateWatch("c4seum/vibeRacingDashboards", "2026.52.1", () => race, i => { told++; list.ShowUpdate(i); });
+                TimeSpan wait = default;
+                Pump(async () => wait = await watch.Look());
+                Equal("tijdens een race niet kijken", "0 " + UpdateWatch.AfterRace, told + " " + wait);
+                Equal("geen melding zonder nieuwe versie", false, Texts(list).Any(t => t.Contains("available")));
+                race = false;
+                Pump(async () => { wait = await watch.Look(); await watch.Look(); });
+                Equal("na de race wel, en één keer", "1 " + UpdateWatch.Next, told + " " + wait);
+                Equal("melding in de lijst", true, Texts(list).Contains("Version 2026.53.1 is available.") && Texts(list).Contains("Download page"));
+            }
+            finally
+            {
+                UpdateCheck.FeedOverride = null;
+                Directory.Delete(dir, true);
+            }
+        }
+
+        /// <summary>Runs it like the program does: on the UI thread, which goes on while it waits.</summary>
+        static void Pump(Func<Task> what)
+        {
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            Exception wrong = null;
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke((Action)(async () =>
+            {
+                try { await what(); } catch (Exception ex) { wrong = ex; }
+                frame.Continue = false;
+            }));
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+            if (wrong != null) throw new Exception("Fout in een test", wrong);
+        }
+
+        /// <summary>Everything that is written in it.</summary>
+        static List<string> Texts(System.Windows.DependencyObject o)
+        {
+            var all = new List<string>();
+            void See(object x)
+            {
+                if (x is System.Windows.Controls.TextBlock t) all.Add(t.Text);
+                if (x is System.Windows.Controls.Button { Content: string s }) all.Add(s);
+                if (x is System.Windows.DependencyObject d) foreach (object c in System.Windows.LogicalTreeHelper.GetChildren(d)) See(c);
+            }
+            See(o);
+            return all;
         }
 
         /// <summary>Two programs with the same dashboards would write the same settings.</summary>

@@ -120,6 +120,9 @@ namespace vibeRacingDashboards
 
         RaceSnapshot Latest { get { return (demo ?? telemetry).Latest; } }
 
+        /// <summary>In iRacing itself, so the demo doesn't count.</summary>
+        internal bool Racing { get { return UpdateWatch.Racing(telemetry); } }
+
         /// <summary>A made-up race on all dashboards. Not saved: a real race never starts with made-up data.</summary>
         public bool Demo
         {
