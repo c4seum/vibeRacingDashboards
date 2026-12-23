@@ -11,7 +11,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>vibeRacingDashboard</AssemblyName>
     <RootNamespace>vibeRacingDashboard</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Product>vibeRacingDashboard</Product>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- vibeRacingHub sets this to its own copy: overlays and dashboards then share one engine -->
@@ -19,7 +19,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="$(OverlaysSource)vibeRacingOverlays.Data\vibeRacingOverlays.Data.csproj" />
+    <Resource Include="Previews\*.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the widgets of the overlays fill the tiles; with them comes the engine (vibeRacingOverlays.Data) -->
+    <ProjectReference Include="$(OverlaysSource)vibeRacingOverlays.App\vibeRacingOverlays.App.csproj" />
     <InternalsVisibleTo Include="vibeRacingDashboard.Tests" />
     <InternalsVisibleTo Include="vibeRacingHub.Tests" />
     <InternalsVisibleTo Include="vibeRacingFpsTest" />

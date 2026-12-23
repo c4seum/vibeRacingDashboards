@@ -1,5 +1,8 @@
 using System.IO;
 using vibeRacingDashboard;
+using vibeRacingOverlays.App.Core;
+using vibeRacingOverlays.App.Panels;
+using vibeRacingOverlays.App.Rendering;
 using vibeRacingOverlays.Data.Engine;
 using vibeRacingOverlays.Data.Engine.Modules;
 using vibeRacingOverlays.Data.Model;
@@ -16,67 +19,76 @@ namespace vibeRacingDashboard.Tests
             count++;
             if (EqualityComparer<T>.Default.Equals(expected, got)) return;
             failed++;
-            Console.WriteLine("FOUT  " + what + ": verwacht <" + expected + ">, kreeg <" + got + ">");
+            if (failed <= 60) Console.WriteLine("FOUT  " + what + ": verwacht <" + expected + ">, kreeg <" + got + ">");
         }
 
         [STAThread]
         static int Main(string[] args)
         {
-            Formats();
+            var app = new System.Windows.Application();   // the fonts of the widgets are resources
             Fuel();
-            PagesAndTables();
+            Laps();
+            PageChoice();
             ScreenChoice();
             SettingsFile();
-            Demo();
-            Field();
-            CarBlocks();
+            Table();
             OneAtATime();
+            Drawn();
+            GC.KeepAlive(app);
             Console.WriteLine(count - failed + " van " + count + " goed");
             return failed == 0 ? 0 : 1;
         }
 
-        static void Formats()
-        {
-            Equal("rondetijd", "1:27.412", Fmt.Lap(87.412));
-            Equal("rondetijd rond de minuut", "1:00.000", Fmt.Lap(59.9996));
-            Equal("rondetijd onder een minuut", "58.120", Fmt.Lap(58.12));
-            Equal("geen rondetijd", Fmt.None, Fmt.Lap(-1));
-            Equal("plus", "+1.3", Fmt.Signed(1.26, 1));
-            Equal("geen -0.0", "0.0", Fmt.Signed(-0.04, 1));
-            Equal("klok met uren", "1:06:40", Fmt.Clock(4000));
-            Equal("klok", "6:40", Fmt.Clock(400));
-            Equal("onbekende tijd", Fmt.None, Fmt.Clock(-1));
-            Equal("naar beneden", "17.9", Fmt.Down(17.99, 1));
-            Equal("naar boven", "12.1", Fmt.Up(12.01, 1));
-            Equal("heel getal blijft staan", "12.0", Fmt.Up(12, 1));
-            Equal("enkelvoud", "1 ronde", Fmt.Laps(1));
-        }
-
         static void Fuel()
         {
-            var none = FuelBlock.From(new FuelInfo { Level = 40 });
-            Equal("zonder meting geen ronden", Fmt.None, none.Laps);
-            Equal("zonder meting wel liters", "40.0 l", none.Level);
+            FuelPlan Plan(float level, float togo) { return FuelPlan.From(new FuelInfo { Level = level, AvgPerLap = 3, ValidLaps = 3, LapsToGo = togo }); }
+            Equal("genoeg", "Enough to finish", Plan(40, 10).Text);
+            Equal("sparen kan, naar boven afgerond", "Save 0.10 L per lap to skip the stop", Plan(29, 10).Text);
+            Equal("doel per ronde", 2.9, Plan(29, 10).PerLap);
+            Equal("te ver om te sparen", true, Plan(20, 10).Short && Plan(20, 10).Text.EndsWith("for fuel"));
+            Equal("afstand onbekend", 0.0, Plan(40, -1).PerLap);
+            Equal("nog geen verbruik", "Race length not known yet", FuelPlan.From(new FuelInfo { Level = 40, LapsToGo = 10 }).Text);
 
-            var shortOf = FuelBlock.From(new FuelInfo { Level = 30, AvgPerLap = 3, ValidLaps = 4, LapsToGo = 12.5 });
-            Equal("ronden", "10.0", shortOf.Laps);
-            Equal("tekort", "7.5 l", shortOf.End);
-            Equal("tekort is tanken", "Nog te tanken", shortOf.EndLabel);
+            Equal("banden achter", "LR RR", Parts.TiresText(0x1C));
+            Equal("alle banden", "All 4", Parts.TiresText(0x1F));
+            Equal("geen banden", "No", Parts.TiresText(0x10));
 
-            var enough = FuelBlock.From(new FuelInfo { Level = 30, AvgPerLap = 3, ValidLaps = 14, LapsToGo = 9 });
-            Equal("over", "3.0 l", enough.End);
-            Equal("gemiddelde is over hooguit 10 ronden", "gemeten over 10 ronden", enough.Measured);
-
-            var grid = FuelBlock.From(new FuelInfo { Level = 30, PreviousAvgPerLap = 2.5, PreviousLaps = 1, LapsToGo = -1 });
-            Equal("op de grid de vorige sessie", "uit de vorige sessie, 1 ronde", grid.Measured);
-            Equal("einde onbekend", Fmt.None, grid.End);
-
-            Equal("banden", "LA RA", PitServiceBlock.Tires(0x1C));
-            Equal("alle banden", "alle vier", PitServiceBlock.Tires(0x1F));
-            Equal("geen banden", "niet", PitServiceBlock.Tires(0x10));
+            Equal("pit: goed", 0, Parts.PitState(new PitAssistInfo { Phase = PitPhase.Lane }));
+            Equal("pit: te hard gaat voor remmen", 2, Parts.PitState(new PitAssistInfo { Speeding = true, SlowDown = true }));
+            Equal("pit: remmen", 1, Parts.PitState(new PitAssistInfo { SlowDown = true }));
         }
 
-        static void PagesAndTables()
+        static void Laps()
+        {
+            var log = new LapLog();
+            var me = new CarInfo { IsPlayer = true, ClassPos = 5, LapCompleted = 2, LastLap = 90 };
+            var s = new RaceSnapshot { Connected = true, IsRace = true, SessionType = "Race", TrackName = "A", Player = me };
+            double t = 100;
+            void See(double dt) { t += dt; s.SessionTime = t; log.See(s); }
+            See(0); See(0.5);
+            me.LapCompleted = 3; See(0.5);
+            Equal("wacht op de tijd van iRacing", 0, log.Laps.Count);
+            me.LastLap = 88.5f; See(1); See(1); See(1.5);
+            Equal("een ronde", new LoggedLap(3, 88.5, 0, 5, false, 0), log.Laps.Single());
+            me.OnPitRoad = true; See(0.5); me.OnPitRoad = false; See(0.5);
+            me.LapCompleted = 4; me.LastLap = 85; See(0.5); See(0.9); See(0.9); See(0.9); See(0.9);
+            Equal("ronde door de pit", true, log.Laps[^1].Pit);
+            Equal("een pitronde is nooit de beste", 88.5, log.Best);
+
+            // the laps before the dashboard was open come from the duel, in the right order and without doubles
+            s.Duel.Ahead.CarIdx = 7;
+            for (int i = 0; i < 4; i++) s.Duel.Ahead.Laps[i] = new DuelLap { Lap = 4 - i, Mine = new DuelLapTime { Seconds = 91 + i } };
+            See(0.5); See(0.5);
+            Equal("gemiste ronden erbij", "1 2 3 4", string.Join(" ", log.Laps.Select(l => l.Lap)));
+            Equal("gemeten rondes blijven staan", 88.5, log.Laps[2].Time);
+
+            me.LapCompleted = 5; See(60);
+            Equal("streep gemist: geen verkeerde tijd", 4, log.Laps.Count);
+            s.TrackName = "B"; s.Duel = new DuelInfo(); See(0.5);
+            Equal("andere sessie begint leeg", 0, log.Laps.Count);
+        }
+
+        static void PageChoice()
         {
             Equal("training", Page.Qualify, Pages.Auto(new RaceSnapshot()));
             Equal("race", Page.Race, Pages.Auto(new RaceSnapshot { IsRace = true }));
@@ -94,15 +106,6 @@ namespace vibeRacingDashboard.Tests
                             for (int y = c.Row; y < c.Row + c.Rows; y++) taken[x, y]++;
                     Equal("pagina " + p + (tall ? " staand" : " liggend") + " vult het scherm zonder overlap", true, taken.Cast<int>().All(n => n == 1));
                 }
-
-            var me = new CarInfo { IsPlayer = true, Number = "7", ClassPos = 2 };
-            var s = new RaceSnapshot { IsRace = true, Player = me, Relative = { new CarInfo { Number = "12", RelativeTime = 1.2, RelativeLap = 1 }, me } };
-            var rows = RelativeBlock.From(s, 2);
-            Equal("aantal rijen", 5, rows.Count);
-            Equal("jij in het midden", "7", rows[2].Number);
-            Equal("auto voor je", "+1.2", rows[1].Value);
-            Equal("ronde voor", 2, rows[1].Kind);
-            Equal("lege rij", 5, rows[4].Kind);
         }
 
         static void ScreenChoice()
@@ -125,10 +128,12 @@ namespace vibeRacingDashboard.Tests
             try
             {
                 var f = new DashFile();
+                f.Style = WidgetStyle.Focus;
                 f.Of(Dash.Driving).Page = Page.Pit;
                 f.Of(Dash.Overview).Screen = "d"; f.Of(Dash.Overview).FullScreen = f.Of(Dash.Overview).Open = true;
                 f.Save(file);
                 var back = DashFile.Load(file, out string problem);
+                Equal("bewaarde stijl", WidgetStyle.Focus, back.Style);
                 Equal("bewaard scherm", "d", back.Of(Dash.Overview).Screen);
                 Equal("bewaard dat het open was", true, back.Of(Dash.Overview).Open);
                 Equal("bewaarde pagina", Page.Pit, back.Of(Dash.Driving).Page);
@@ -137,91 +142,69 @@ namespace vibeRacingDashboard.Tests
                 File.WriteAllText(file, "{ kapot");
                 DashFile.Load(file, out problem);
                 Equal("kapot bestand geeft een melding", true, problem != null);
-                Equal("kapot bestand blijft bewaard", 1, Directory.GetFiles(dir, "*.onleesbaar-*").Length);
+                Equal("kapot bestand blijft bewaard", 1, Directory.GetFiles(dir, "*.unreadable-*").Length);
             }
             finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
 
-        /// <summary>The whole chain with the demo race; no driver's name may end up on the dashboard.</summary>
-        static void Demo()
+        /// <summary>Which cars of a class are in a table.</summary>
+        static void Table()
         {
-            using var t = new TelemetryService { Mode = SourceMode.Demo, DemoEvents = true };
-            t.Start();
-            var stop = DateTime.UtcNow.AddSeconds(60);
-            while (t.Latest.SessionTime < 600.5 && DateTime.UtcNow < stop) Thread.Sleep(20);
-            var s = t.Latest;
-            Equal("demo levert een race", true, s.Connected && s.IsRace && s.Player != null);
-            var rows = RelativeBlock.From(s, 3);
-            Equal("demo: zeven rijen", 7, rows.Count);
-            string shown = string.Join("|", rows);
-            Equal("geen namen in de tabel", false, s.Cars.Any(c => shown.Contains(c.Name) || shown.Contains(c.ShortName)));
-
-            var field = StandingsBlock.From(s, 100);
-            Equal("stand: elke auto en elke klasse een rij", s.Cars.Count(c => s.Classes.Any(k => k.Cars.Contains(c))) + s.Classes.Count, field.Count);
-            shown = string.Join("|", field);
-            Equal("geen namen in de stand", false, s.Cars.Any(c => shown.Contains(c.Name) || shown.Contains(c.ShortName)));
-
-            foreach (var p in Enum.GetValues<Page>())
-                foreach (var c in Layout.For(p, false).Cells)
-                {
-                    var b = c.Make();
-                    b.Update(s);
-                    b.Update(new RaceSnapshot());   // just connected: nothing known yet
-                    Equal(p + ", " + b.Label + " leest zonder fout", false, b.Failed);
-                    Equal(p + ": blok heeft een naam", true, b.Label.Length > 0);
-                }
-        }
-
-        static void Field()
-        {
-            CarInfo Car(int pos, bool me = false) { return new CarInfo { Number = pos.ToString(), ClassPos = pos, IsPlayer = me }; }
-            var cars = Enumerable.Range(1, 40).Select(i => Car(i, i == 25)).ToList();
+            var cars = Enumerable.Range(1, 40).Select(i => new CarInfo { Number = i.ToString(), ClassPos = i, IsPlayer = i == 25 }).ToList();
             var me = cars[24];
             string Show(List<CarInfo> l) { return string.Join(" ", l.Select(c => c.Number)); }
-            Equal("kop en rond jou", "1 2 3 23 24 25 26 27", Show(StandingsBlock.Around(cars, me, 8)));
-            Equal("vooraan", "1 2 3 4 5 6 7 8", Show(StandingsBlock.Around(cars, cars[1], 8)));
-            Equal("achteraan", "1 2 3 36 37 38 39 40", Show(StandingsBlock.Around(cars, cars[39], 8)));
-            Equal("alles past", 40, StandingsBlock.Around(cars, me, 40).Count);
-            Equal("zonder eigen auto", "1 2 3 4", Show(StandingsBlock.Around(cars, null, 4)));
+            Equal("kop en rond jou", "1 2 3 23 24 25 26 27", Show(Parts.Around(cars, me, 8)));
+            Equal("vooraan", "1 2 3 4 5 6 7 8", Show(Parts.Around(cars, cars[1], 8)));
+            Equal("achteraan", "1 2 3 36 37 38 39 40", Show(Parts.Around(cars, cars[39], 8)));
+            Equal("alles past", 40, Parts.Around(cars, me, 40).Count);
+            Equal("zonder eigen auto", "1 2 3 4", Show(Parts.Around(cars, null, 4)));
             foreach (int n in Enumerable.Range(1, 39))
                 foreach (var who in new[] { cars[0], cars[3], cars[7], me, cars[38] })
                 {
-                    var l = StandingsBlock.Around(cars, who, n);
+                    var l = Parts.Around(cars, who, n);
                     Equal(n + " rijen, auto " + who.Number + ": precies genoeg, geen dubbele, en jij erbij", true, l.Count == n && l.Distinct().Count() == n && l.Contains(who));
                 }
-
-            var fast = new ClassStandings { Name = "GTP" }; fast.Cars.AddRange(Enumerable.Range(1, 12).Select(i => Car(i)));
-            var own = new ClassStandings { Name = "GT3" }; own.Cars.AddRange(cars);
-            var classes = new List<ClassStandings> { fast, own };
-            foreach (int rows in new[] { 4, 10, 20, 30, 54, 70 })
-            {
-                var got = StandingsBlock.Pick(classes, own, me, rows);
-                Equal(rows + " rijen: past", true, got.Sum(x => x.Cars.Count + 1) <= rows);
-                Equal(rows + " rijen: jij staat erin", true, got.Any(x => x.Cars.Contains(me)));
-                Equal(rows + " rijen: geen ruimte over", true, got.Sum(x => x.Cars.Count + 1) == Math.Min(rows, 54));
-            }
-            Equal("andere klasse hooguit drie", 3, StandingsBlock.Pick(classes, own, me, 30)[0].Cars.Count);
-
-            var s = new RaceSnapshot { IsRace = true };
-            s.Cars.Add(new CarInfo { CarIdx = 4, Number = "31", ClassPos = 2 });
-            Equal("niemand voor je", null, DuelBlock.From(s, new DuelCar { Ahead = true }));
-            var duel = DuelBlock.From(s, new DuelCar { Ahead = true, CarIdx = 4, Gap = 2.34, Gain5 = 0.82, Gain3 = -1, Catch = DuelCatch.Lap, CatchLap = 17 });
-            Equal("duel", new DuelBlock.Side("P2  #31", "2.3 s", "gewonnen 0.8 s in 5 ronden", 1, "je haalt hem in ronde 17"), duel);
-            Equal("duel zonder meting", "nog geen vergelijking", DuelBlock.From(s, new DuelCar { CarIdx = 4 }).Trend);
         }
 
-        static void CarBlocks()
-        {
-            Equal("lopende sector", new SectorsBlock.Line("S1", "21.4", "", 0, false, false), SectorsBlock.From("S1", new SectorTime { State = SectorState.Running, Seconds = 21.49 }));
-            Equal("snelste sector", new SectorsBlock.Line("S2", "30.120", "-0.081", -1, false, true), SectorsBlock.From("S2", new SectorTime { State = SectorState.Done, Seconds = 30.12, VsBestLap = -0.081, IsBest = true }));
-            Equal("nog niets", Fmt.None, SectorsBlock.From("S3", new SectorTime()).Time);
+        static readonly (int W, int H)[] Screen = { (2560, 1440), (1920, 1080), (1366, 768), (1080, 1920), (800, 480), (1920, 480), (640, 400) };
 
-            Equal("verbruik zonder ronden", null, FuelLapsBlock.From(new FuelInfo { Level = 40 }));
-            var save = FuelLapsBlock.From(new FuelInfo { Level = 29, AvgPerLap = 3, ValidLaps = 3, LapsToGo = 10, Laps = new[] { 3.0, 3.1, 2.9 } });
-            Equal("sparen kan", "0.10 l per ronde sparen voor geen stop", save.Text);
-            Equal("doel per ronde", 290, save.Target);
-            Equal("genoeg", "genoeg zonder stop", FuelLapsBlock.From(new FuelInfo { Level = 40, AvgPerLap = 3, ValidLaps = 3, LapsToGo = 10, Laps = new[] { 3.0 } }).Text);
-            Equal("afstand onbekend", 0, FuelLapsBlock.From(new FuelInfo { Level = 40, AvgPerLap = 3, ValidLaps = 3, LapsToGo = -1, Laps = new[] { 3.0 } }).Target);
+        /// <summary>
+        /// Every page on every size in both styles, with a race, a practice and nothing at all: no tile fails, nothing sticks
+        /// out, everything can be read, and no name of a driver is on it.
+        /// </summary>
+        static void Drawn()
+        {
+            var made = new[] { false, true }.AsParallel().Select(practice => vibeRacingDashboard.Program.Demo(practice)).ToArray();
+            var race = made.First(x => x.Service.Latest.IsRace); var practice = made.First(x => !x.Service.Latest.IsRace);
+            Equal("demo levert een race en een training", true, race.Service.Latest.Player != null && practice.Service.Latest.Player != null);
+            var snaps = new[] { ("race", race.Service.Latest, race.Laps), ("training", practice.Service.Latest, practice.Laps), ("leeg", new RaceSnapshot { Connected = true }, new LapLog()) };
+            var names = race.Service.Latest.Cars.Concat(practice.Service.Latest.Cars).SelectMany(c => new[] { c.Name, c.ShortName }).Where(n => !string.IsNullOrEmpty(n)).Distinct().ToArray();
+            Equal("demo heeft namen om op te letten", true, names.Length > 20);
+            foreach (var (what, s, laps) in snaps)
+                foreach (var style in new[] { WidgetStyle.Klasse, WidgetStyle.Focus })
+                    foreach (var p in Enum.GetValues<Page>())
+                        foreach (var (w, h) in Screen)
+                        {
+                            var view = new DashView { Fixed = p, Laps = laps, Look = style };
+                            view.Measure(new System.Windows.Size(w, h));
+                            view.Arrange(new System.Windows.Rect(0, 0, w, h));
+                            view.Update(s, true);
+                            string at = p + " " + w + "x" + h + " " + style + " " + what + ": ";
+                            foreach (var (tile, _) in view.Tiles)
+                            {
+                                Equal(at + tile.Label + " zonder fout", false, tile.Failed);
+                                // a size nobody has a screen of may shrink a little more
+                                if (tile.Over > 1 && w >= 800) Equal(at + tile.Label + " past (px te groot)", 0, (int)Math.Ceiling(tile.Over));
+                                var texts = tile.Drawn.Ops.Where(o => o.Kind == OpKind.Text).ToList();
+                                Equal(at + tile.Label + " tekent iets", true, texts.Count > 0 || tile.Label == "Radar" || tile.Label == "Track map");
+                                // the big dashboards are for a normal screen, only Driving is made for a small one
+                                bool driving = p is Page.Race or Page.Qualify or Page.Pit;
+                                float small = texts.Count > 0 ? texts.Min(o => o.FontSize) : 99, least = driving && w >= 800 ? 6.9f : Math.Min(w, h) >= 1080 ? 9.5f : w >= 1366 && h >= 768 ? 6.9f : 0;
+                                if (small < least) Equal(at + tile.Label + " leesbaar (kleinste letter " + texts.First(o => o.FontSize == small).Text + ")", least.ToString("0.0"), small.ToString("0.0"));
+                                if (texts.Any(o => names.Any(n => o.Text.Contains(n)))) Equal(at + tile.Label + " zonder namen", "", texts.First(o => names.Any(n => o.Text.Contains(n))).Text);
+                            }
+                        }
+            foreach (var m in made) m.Service.Dispose();
         }
 
         /// <summary>Two programs with the same dashboards would write the same settings.</summary>

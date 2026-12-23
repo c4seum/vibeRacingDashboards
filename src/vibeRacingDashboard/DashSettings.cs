@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using vibeRacingOverlays.App.Panels;
 
 namespace vibeRacingDashboard
 {
@@ -21,6 +22,8 @@ namespace vibeRacingDashboard
     /// <summary>The file dashboards.json.</summary>
     sealed class DashFile
     {
+        /// <summary>The look of all dashboards: Klasse or Focus, like the widgets.</summary>
+        public WidgetStyle Style { get; set; } = WidgetStyle.Klasse;
         public Dictionary<Dash, DashSettings> Dashboards { get; set; } = new Dictionary<Dash, DashSettings>();
 
         /// <summary>The settings of one dashboard, made when it has none yet.</summary>
@@ -39,16 +42,16 @@ namespace vibeRacingDashboard
             try
             {
                 var f = JsonSerializer.Deserialize<DashFile>(File.ReadAllText(file), Options);
-                if (f?.Dashboards == null) throw new JsonException("leeg bestand");
+                if (f?.Dashboards == null) throw new JsonException("empty file");
                 return f;
             }
             catch (Exception ex)
             {
                 // keep the unreadable file and say so, instead of quietly starting over
-                Log.Write("Instellingen niet leesbaar: " + ex);
-                string keep = file + ".onleesbaar-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                Log.Write("Settings not readable: " + ex);
+                string keep = file + ".unreadable-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
                 try { File.Copy(file, keep, true); } catch (Exception) { }
-                problem = "Instellingen niet leesbaar, bewaard als " + Path.GetFileName(keep);
+                problem = "The settings could not be read. A copy is kept as " + Path.GetFileName(keep);
                 return new DashFile();
             }
         }
@@ -62,7 +65,7 @@ namespace vibeRacingDashboard
                 File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(this, Options));
                 File.Move(file + ".tmp", file, true);
             }
-            catch (Exception ex) { Log.Write("Instellingen niet opgeslagen: " + ex); }
+            catch (Exception ex) { Log.Write("Settings not saved: " + ex); }
         }
     }
 }

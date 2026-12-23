@@ -2,7 +2,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
+using vibeRacingOverlays.App.Panels;
 using vibeRacingOverlays.Data.Model;
 
 namespace vibeRacingDashboard
@@ -22,10 +24,11 @@ namespace vibeRacingDashboard
         {
             this.module = module;
             Dash = dash;
+            view.Laps = module.Laps;
             SetPage();
             Title = Pages.Name(dash);
             Content = view;
-            Background = Theme.Back;
+            Background = Theme.BackBrush;
             ShowActivated = false;
             WindowStartupLocation = WindowStartupLocation.Manual;
             Width = 1120; Height = 660; MinWidth = 320; MinHeight = 240;
@@ -34,7 +37,9 @@ namespace vibeRacingDashboard
             ContextMenuOpening += (s, e) => FillMenu();
             MouseDoubleClick += (s, e) => { if (e.ChangedButton == MouseButton.Left) ToggleFullScreen(); };
             KeyDown += OnKey;
-            SourceInitialized += (s, e) => { StartPosition(); Apply(); };
+            // the processor draws it, so the graphics card is left to iRacing: 0% instead of 0.5 to 1.3% of the card, for
+            // 3 to 17% of one processor core (full screen on 2560x1440, demo race). The overlays do the same
+            SourceInitialized += (s, e) => { ((HwndSource)PresentationSource.FromVisual(this)).CompositionTarget.RenderMode = RenderMode.SoftwareOnly; StartPosition(); Apply(); };
         }
 
         DashSettings Settings { get { return module.Settings(Dash); } }
@@ -67,13 +72,14 @@ namespace vibeRacingDashboard
         public void Apply()
         {
             var (place, screen) = Screens.Decide(Settings, Screens.All());
+            view.Look = module.Look;
             string title = Pages.Name(Dash) + (module.Demo ? " (demo)" : "");
-            view.SetHint(module.Problem ?? "Rechtsklik om een scherm te kiezen");
+            view.SetHint(module.Problem ?? "Right-click to choose a screen");
             if (place == Place.Hide)
             {
                 hiddenByUs = true;
-                Title = title + ": scherm " + Settings.ScreenName + " niet gevonden";
-                view.SetHint("Het gekozen scherm (" + Settings.ScreenName + ") is er niet. Rechtsklik om een ander te kiezen");
+                Title = title + ": screen " + Settings.ScreenName + " not found";
+                view.SetHint("The chosen screen (" + Settings.ScreenName + ") is not connected. Right-click to choose another one");
                 // with its frame back, so whoever opens it from the taskbar can move and close it
                 Frame(false);
                 WindowState = WindowState.Minimized;
@@ -127,9 +133,9 @@ namespace vibeRacingDashboard
                 to.Items.Add(i);
                 return i;
             }
-            var screens = Item(m, "Vul een scherm", false, null);
+            var screens = Item(m, "Fill a screen", false, null);
             foreach (var s in Screens.All()) Item(screens, s.Label, Settings.FullScreen && s.Id == Settings.Screen, () => module.Place(Dash, s));
-            Item(m, "Volledig scherm", Settings.FullScreen, ToggleFullScreen, "F11");
+            Item(m, "Full screen", Settings.FullScreen, ToggleFullScreen, "F11");
             if (Dash == Dash.Driving)
             {
                 m.Items.Add(new Separator());
@@ -138,8 +144,10 @@ namespace vibeRacingDashboard
             m.Items.Add(new Separator());
             foreach (var d in Pages.Dashboards) if (d != Dash) Item(m, Pages.Name(d), module.IsOpen(d), () => { if (module.IsOpen(d)) module.Close(d); else module.Show(d); });
             m.Items.Add(new Separator());
-            Item(m, "Demo met een nagemaakte race", module.Demo, () => module.Demo = !module.Demo);
-            Item(m, "Sluiten", false, Close);
+            var look = Item(m, "Style", false, null);
+            foreach (var s in new[] { WidgetStyle.Klasse, WidgetStyle.Focus }) Item(look, s.ToString(), module.Look == s, () => module.Look = s);
+            Item(m, "Demo race", module.Demo, () => module.Demo = !module.Demo);
+            Item(m, "Close", false, Close);
         }
 
         public void BringUp()

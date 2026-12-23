@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using vibeRacingOverlays.App.Panels;
 using vibeRacingOverlays.Data.Engine;
 using vibeRacingOverlays.Data.Model;
 
@@ -87,7 +88,7 @@ namespace vibeRacingDashboard
             this.telemetry = telemetry ?? new TelemetryService { Mode = SourceMode.IRacing, StoreFolder = Path.Combine(folder, "measured") };
             if (!shared) this.telemetry.Start();
             timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(50) };
-            timer.Tick += (s, e) => { var now = Latest; foreach (var w in windows.Values) w.Tick(now, Demo); };
+            timer.Tick += (s, e) => { var now = Latest; Laps.See(now); foreach (var w in windows.Values) w.Tick(now, Demo); };
             SystemEvents.DisplaySettingsChanged += OnDisplays;
         }
 
@@ -96,6 +97,16 @@ namespace vibeRacingDashboard
         {
             foreach (var d in Pages.Dashboards) if (settings.Of(d).Open) Show(d);
             return windows.Count;
+        }
+
+        /// <summary>The laps driven while a dashboard was open.</summary>
+        internal readonly LapLog Laps = new LapLog();
+
+        /// <summary>Klasse or Focus, for all dashboards.</summary>
+        internal WidgetStyle Look
+        {
+            get { return settings.Style == WidgetStyle.Focus ? WidgetStyle.Focus : WidgetStyle.Klasse; }
+            set { if (value == Look) return; settings.Style = value; foreach (var w in windows.Values) w.Apply(); Save(); }
         }
 
         RaceSnapshot Latest { get { return (demo ?? telemetry).Latest; } }

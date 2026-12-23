@@ -1,19 +1,24 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using vibeRacingOverlays.App.Panels;
 
 namespace vibeRacingDashboard
 {
     /// <summary>
-    /// A card for every dashboard: what is on it, on which screen, open and close. The colours are resources of the program
-    /// around it (Bg, Panel, Card, CardBorder, Fg, Muted, Accent), and so are the styles of the controls: the list then looks
-    /// like the program it is in. This program sets them in <see cref="Look"/>.
+    /// A card for every dashboard: a picture of it, on which screen it goes, open and close. The colours and controls are
+    /// those of the editor of vibeRacingOverlays (Themes, UI\Styles.xaml); the program around it has to load them.
     /// </summary>
     sealed class DashboardList : UserControl
     {
+        const double CardWidth = 330;
         readonly DashboardModule module;
-        readonly WrapPanel cards = new WrapPanel { Margin = new Thickness(18, 6, 6, 18) };
-        readonly CheckBox demo = new CheckBox { Content = "Demo met een nagemaakte race", VerticalAlignment = VerticalAlignment.Center };
+        readonly UniformGrid cards = new UniformGrid { Margin = new Thickness(18, 4, 18, 18), VerticalAlignment = VerticalAlignment.Top };
+        readonly CheckBox demo = new CheckBox { Content = "Demo race", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 0, 0, 0), ToolTip = "Fills all dashboards with a made-up race, to try them without iRacing" };
+        readonly Dictionary<WidgetStyle, RadioButton> styles = new Dictionary<WidgetStyle, RadioButton>();
         bool filling;
 
         public DashboardList(DashboardModule module)
@@ -24,13 +29,29 @@ namespace vibeRacingDashboard
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
             FontSize = 13;
 
-            var top = new DockPanel { Margin = new Thickness(24, 20, 24, 8) };
-            DockPanel.SetDock(demo, Dock.Right);
+            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            right.Children.Add(Muted("Style", new Thickness(0, 0, 10, 0)));
+            var segment = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var s in new[] { WidgetStyle.Klasse, WidgetStyle.Focus })
+            {
+                var b = new RadioButton { Content = s.ToString(), GroupName = "dashboard style", ToolTip = s == WidgetStyle.Klasse ? "Class, position and pit stops in blocks of colour" : "The key number stands out, the rest is quiet" };
+                b.SetResourceReference(StyleProperty, "Segment");
+                b.Checked += (x, e) => { if (!filling) module.Look = s; };
+                styles[s] = b;
+                segment.Children.Add(b);
+            }
+            var frame = new Border { Child = segment, CornerRadius = new CornerRadius(6), Padding = new Thickness(2) };
+            frame.SetResourceReference(Border.BackgroundProperty, "Field");
+            right.Children.Add(frame);
             demo.Click += (s, e) => module.Demo = demo.IsChecked == true;
-            top.Children.Add(demo);
+            right.Children.Add(demo);
+
+            var top = new DockPanel { Margin = new Thickness(26, 22, 26, 12) };
+            DockPanel.SetDock(right, Dock.Right);
+            top.Children.Add(right);
             var text = new StackPanel();
-            text.Children.Add(new TextBlock { Text = "Dashboards", FontSize = 22, FontWeight = FontWeights.SemiBold });
-            text.Children.Add(Muted(module.Problem ?? "Elk dashboard heeft een eigen venster of een eigen scherm. Een gesloten dashboard kost niets.", new Thickness(0, 4, 0, 0)));
+            text.Children.Add(new TextBlock { Text = "Dashboards", FontSize = 24, FontWeight = FontWeights.SemiBold });
+            text.Children.Add(Muted(module.Problem ?? "Put them on a second screen or in a window. Right-click a dashboard for its menu.", new Thickness(0, 3, 20, 0)));
             top.Children.Add(text);
 
             var all = new DockPanel();
@@ -38,6 +59,7 @@ namespace vibeRacingDashboard
             all.Children.Add(top);
             all.Children.Add(new ScrollViewer { Content = cards, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             Content = all;
+            cards.SizeChanged += (s, e) => cards.Columns = Math.Max(1, (int)(cards.ActualWidth / CardWidth));
             // only while it can be seen: a program holds on to pages that aren't shown
             Loaded += (s, e) => { module.Changed -= Fill; module.Changed += Fill; Fill(); };
             Unloaded += (s, e) => module.Changed -= Fill;
@@ -45,7 +67,7 @@ namespace vibeRacingDashboard
 
         static TextBlock Muted(string text, Thickness margin)
         {
-            var t = new TextBlock { Text = text, Margin = margin, TextWrapping = TextWrapping.Wrap };
+            var t = new TextBlock { Text = text, Margin = margin, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             t.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
             return t;
         }
@@ -54,74 +76,81 @@ namespace vibeRacingDashboard
         {
             filling = true;
             demo.IsChecked = module.Demo;
+            styles[module.Look].IsChecked = true;
+            // the keyboard stays on the button you pressed
+            string focus = System.Windows.Input.Keyboard.FocusedElement is FrameworkElement f && cards.IsAncestorOf(f) ? f.Name : null;
             cards.Children.Clear();
             var screens = Screens.All();
-            foreach (var d in Pages.Dashboards) cards.Children.Add(Card(d, screens));
+            foreach (var d in Pages.Dashboards) cards.Children.Add(Card(d, screens, focus));
             filling = false;
         }
 
-        UIElement Card(Dash d, List<ScreenInfo> screens)
+        /// <summary>A picture of the dashboard with the demo race, made with --previews.</summary>
+        static ImageSource Picture(Dash d)
+        {
+            var b = new BitmapImage(new Uri("pack://application:,,,/vibeRacingDashboard;component/Previews/" + d.ToString().ToLowerInvariant() + ".png"));
+            b.Freeze();
+            return b;
+        }
+
+        UIElement Card(Dash d, List<ScreenInfo> screens, string focus)
         {
             bool open = module.IsOpen(d);
             var set = module.Settings(d);
-            var box = new StackPanel();
-            box.Children.Add(new LayoutSketch(Layout.For(Pages.Of(d) ?? Page.Race, false)) { Height = 156, Margin = new Thickness(0, 0, 0, 12) });
-            box.Children.Add(new TextBlock { Text = Pages.Name(d), FontSize = 15, FontWeight = FontWeights.SemiBold });
+
+            var picture = new Border { CornerRadius = new CornerRadius(7, 7, 0, 0), Background = new ImageBrush(Picture(d)) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top }, Cursor = System.Windows.Input.Cursors.Hand };
+            RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
+            picture.SizeChanged += (s, e) => { double h = Math.Round(picture.ActualWidth * 9 / 16); if (Math.Abs(picture.Height - h) > 0.5 || double.IsNaN(picture.Height)) picture.Height = h; };
+            picture.MouseLeftButtonUp += (s, e) => module.Show(d);
+
+            var box = new StackPanel { Margin = new Thickness(14, 12, 14, 14) };
+            var head = new DockPanel();
+            if (open)
+            {
+                var chip = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 1, 8, 2), VerticalAlignment = VerticalAlignment.Center };
+                chip.SetResourceReference(Border.BackgroundProperty, "Selection");
+                var word = new TextBlock { Text = "Open", FontSize = 11.5, FontWeight = FontWeights.SemiBold };
+                word.SetResourceReference(TextBlock.ForegroundProperty, "AccentHover");
+                chip.Child = word;
+                DockPanel.SetDock(chip, Dock.Right);
+                head.Children.Add(chip);
+            }
+            head.Children.Add(new TextBlock { Text = Pages.Name(d), FontSize = 16, FontWeight = FontWeights.SemiBold });
+            box.Children.Add(head);
             var about = Muted(Pages.About(d), new Thickness(0, 3, 0, 12));
-            about.Height = 36;
+            about.MinHeight = 35;
             box.Children.Add(about);
 
             var line = new DockPanel();
-            var button = new Button { Content = open ? "Sluiten" : "Openen", Width = 84, Margin = new Thickness(10, 0, 0, 0) };
-            System.Windows.Automation.AutomationProperties.SetName(button, (open ? "Sluiten: " : "Openen: ") + Pages.Name(d));
+            var button = new Button { Name = "button" + d, Content = open ? "Close" : "Open", Width = 84, Margin = new Thickness(10, 0, 0, 0) };
+            if (!open) button.SetResourceReference(StyleProperty, "PrimaryButton");
+            AutomationProperties.SetName(button, (open ? "Close " : "Open ") + Pages.Name(d));
             button.Click += (s, e) => { if (open) module.Close(d); else module.Show(d); };
             DockPanel.SetDock(button, Dock.Right);
             line.Children.Add(button);
 
-            var where = new ComboBox();
-            System.Windows.Automation.AutomationProperties.SetName(where, "Scherm voor " + Pages.Name(d));
-            where.Items.Add(new ComboBoxItem { Content = "Gewoon venster" });
+            var where = new ComboBox { Name = "screen" + d };
+            AutomationProperties.SetName(where, "Screen for " + Pages.Name(d));
+            where.Items.Add(new ComboBoxItem { Content = "In a window" });
             foreach (var s in screens) where.Items.Add(new ComboBoxItem { Content = s.Label, Tag = s });
             int at = set.FullScreen ? screens.FindIndex(s => s.Id == set.Screen) + 1 : 0;
-            if (set.FullScreen && at == 0) { where.Items.Add(new ComboBoxItem { Content = set.ScreenName + " (niet gevonden)", IsEnabled = false }); at = where.Items.Count - 1; }
+            if (set.FullScreen && at == 0) { where.Items.Add(new ComboBoxItem { Content = set.ScreenName + " (not found)", IsEnabled = false }); at = where.Items.Count - 1; }
             where.SelectedIndex = at;
             where.SelectionChanged += (s, e) => { if (!filling && where.SelectedItem is ComboBoxItem i) module.Place(d, i.Tag as ScreenInfo); };
             line.Children.Add(where);
             box.Children.Add(line);
+            foreach (var c in new Control[] { button, where }) if (c.Name == focus) c.Loaded += (s, e) => c.Focus();
 
-            var card = new Border { Child = box, Width = 330, Padding = new Thickness(14), Margin = new Thickness(6, 6, 6, 6), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(open ? 2 : 1) };
-            if (open) card.Padding = new Thickness(13);
+            var all = new StackPanel();
+            all.Children.Add(picture);
+            all.Children.Add(box);
+            var card = new Border { Child = all, Margin = new Thickness(8), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top };
             card.SetResourceReference(Border.BackgroundProperty, "Card");
-            card.SetResourceReference(Border.BorderBrushProperty, open ? "Accent" : "CardBorder");
+            void Edge() { card.SetResourceReference(Border.BorderBrushProperty, open || card.IsMouseOver ? "Accent" : "CardBorder"); }
+            card.MouseEnter += (s, e) => Edge();
+            card.MouseLeave += (s, e) => Edge();
+            Edge();
             return card;
-        }
-    }
-
-    /// <summary>Shows where the blocks of a page are, with their names.</summary>
-    sealed class LayoutSketch : FrameworkElement
-    {
-        readonly Layout layout;
-        readonly List<(Cell Cell, string Name)> cells;
-
-        public LayoutSketch(Layout layout)
-        {
-            this.layout = layout;
-            cells = layout.Cells.Select(c => (c, c.Make().Label)).ToList();
-        }
-
-        protected override void OnRender(DrawingContext dc)
-        {
-            const double Gap = 3;
-            var all = new Rect(RenderSize);
-            dc.DrawRoundedRectangle(Theme.Back, null, all, 6, 6);
-            double w = (all.Width - Gap) / layout.Cols, h = (all.Height - Gap) / layout.Rows;
-            var p = new Painter(dc, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-            foreach (var (c, name) in cells)
-            {
-                var r = new Rect(Gap + c.Col * w, Gap + c.Row * h, Math.Max(1, c.Cols * w - Gap), Math.Max(1, c.Rows * h - Gap));
-                p.Box(r, Theme.Panel, 3);
-                if (r.Height >= 11) p.Text(name, new Rect(r.Left + 3, r.Top, Math.Max(1, r.Width - 6), r.Height), 9.5, Theme.Dim, 0.5);
-            }
         }
     }
 }

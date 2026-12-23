@@ -6,14 +6,16 @@ Dashboards voor iRacing op een extra scherm. Elk dashboard heeft een eigen venst
 
 | Dashboard | Wat staat erop |
 |---|---|
-| **Raceoverzicht** | Stand, duel, brandstof, kaart, sectoren, pedalen, banden en instellingen op één groot scherm |
-| **Stand** | Alle klassen met tijden en verschillen, en wie er om je heen rijdt |
-| **Strategie** | Brandstof, verbruik per ronde en waar je na een stop terugkomt |
-| **Baan en verkeer** | De baan met alle auto's, vlaggen en sneller verkeer |
-| **Auto** | Gas en rem, banden, instellingen en sectoren |
-| **Rijden** | Klein scherm bij je stuur, wisselt zelf tussen race, kwalificatie en pit |
+| **Overview** | Stand per klasse, relative, kaart, brandstof, de auto voor en achter je, weer, banden en pedalen |
+| **Standings** | Alle klassen met licentie, iRating, tijden, banden en pitstops, plus tempo en snelste ronden van je klasse |
+| **Strategy** | Brandstof, verbruik per ronde, waar je na een stop terugkomt, tempo van je klasse en je eigen ronden |
+| **Track** | Grote kaart, relative, radar, verkeer, vlaggen en bochtsnelheden |
+| **Car** | Versnelling, snelheid, pedalen, delta, sectoren, banden, bochten en rondetijden |
+| **Driving** | Klein scherm bij je stuur, wisselt zelf tussen race, kwalificatie en pit |
 
-Auto's staan er met startnummer, positie en klasse, nooit met een naam.
+De teksten op de dashboards zijn Engels. De tegels zijn de widgets van vibeRacingOverlays, in de stijl **Klasse** of **Focus**; je kiest de stijl in de lijst. Auto's staan er met startnummer, positie, klasse en merk, nooit met een naam.
+
+![Overview met de nagemaakte race](src/vibeRacingDashboard/Previews/overview.png)
 
 ## Starten
 
@@ -29,10 +31,10 @@ dotnet run -c Release --project src/vibeRacingDashboard
 
 - **Lijst:** open of sluit een dashboard en kies het scherm. De volgende keer komen de dashboards die open stonden vanzelf terug; de lijst staat dan geminimaliseerd in de taakbalk.
 - **Sluiten:** sluit je de lijst, dan sluiten alle dashboards.
-- **Op een dashboard:** rechtsklik voor het menu, `F11` of dubbelklik voor volledig scherm. Bij Rijden kiezen `0` tot `3` een vaste pagina.
-- **Demo:** vink in de lijst de nagemaakte race aan, of start met `-- --demo`.
+- **Op een dashboard:** rechtsklik voor het menu, `F11` of dubbelklik voor volledig scherm. Bij Driving kiezen `0` tot `3` een vaste pagina.
+- **Demo:** zet in de lijst `Demo race` aan, of start met `-- --demo`.
 - **Kaart:** die komt na je eerste schone ronde op een circuit en wordt bewaard.
-- **Banden:** iRacing meet slijtage en temperatuur alleen in de pit. Het blok zegt van welke ronde de cijfers zijn.
+- **Banden:** iRacing meet slijtage en temperatuur alleen in de pit. De tegel zegt van welke ronde de cijfers zijn.
 
 ## Met vibeRacingHub
 
@@ -44,6 +46,6 @@ dotnet run -c Release --project src/vibeRacingDashboard
 dotnet run -c Release --project tests/vibeRacingDashboard.Tests
 ```
 
-Alle dashboards als afbeelding: `vibeRacingDashboard.exe --snapshot MAP`. Met `--data MAP` gebruikt het programma een andere map voor zijn instellingen.
+Alle dashboards als afbeelding: `vibeRacingDashboard.exe --snapshot MAP`. Na een wijziging aan een pagina: `--previews src\vibeRacingDashboard\Previews` maakt de plaatjes van de lijst opnieuw. Met `--data MAP` gebruikt het programma een andere map voor zijn instellingen.
 
 vibeRacingDashboard is een onafhankelijk hobbyproject en hoort niet bij iRacing.

@@ -7,8 +7,8 @@ namespace vibeRacingDashboard
     {
         /// <summary>1 = the most left one; 0 = not counted.</summary>
         public int Number { get; init; }
-        public string Label { get { return "Scherm " + Number + ": " + Name; } }
-        public string Name { get { return Width + " x " + Height + (Primary ? " (hoofdscherm)" : ""); } }
+        public string Label { get { return "Screen " + Number + ": " + Name; } }
+        public string Name { get { return Width + " x " + Height + (Primary ? " (main screen)" : ""); } }
     }
 
     enum Place { Window, FullScreen, Hide }

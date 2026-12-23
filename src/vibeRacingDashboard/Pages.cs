@@ -30,19 +30,19 @@ namespace vibeRacingDashboard
 
         public static string Name(Dash d)
         {
-            return d switch { Dash.Overview => "Raceoverzicht", Dash.Field => "Stand", Dash.Strategy => "Strategie", Dash.Track => "Baan en verkeer", Dash.Car => "Auto", _ => "Rijden" };
+            return d switch { Dash.Overview => "Overview", Dash.Field => "Standings", Dash.Strategy => "Strategy", Dash.Track => "Track", Dash.Car => "Car", _ => "Driving" };
         }
 
         public static string About(Dash d)
         {
             return d switch
             {
-                Dash.Overview => "Alles van de race op één groot scherm naast je.",
-                Dash.Field => "Alle klassen met tijden en verschillen, en wie er om je heen rijdt.",
-                Dash.Strategy => "Brandstof, verbruik per ronde en waar je na een stop terugkomt.",
-                Dash.Track => "De baan met alle auto's, vlaggen en sneller verkeer.",
-                Dash.Car => "Gas en rem, banden, instellingen en sectoren.",
-                _ => "Klein scherm bij je stuur. Wisselt zelf tussen race, kwalificatie en pit.",
+                Dash.Overview => "Standings, relative, track map, fuel and the cars you are racing.",
+                Dash.Field => "Every class with lap times, gaps, tires and pit stops.",
+                Dash.Strategy => "Fuel, pit stops, tires and the pace of your class.",
+                Dash.Track => "Track map, traffic, flags and corner speeds.",
+                Dash.Car => "Pedals, delta, sectors, tires and car settings.",
+                _ => "For a small screen behind the wheel. Switches between race, qualifying and pits.",
             };
         }
 
@@ -51,59 +51,83 @@ namespace vibeRacingDashboard
         /// <summary>The pages of <see cref="Dash.Driving"/>, with their keys.</summary>
         public static readonly Choice[] Keys =
         {
-            new Choice(Key.D0, Key.NumPad0, "Pagina automatisch", null), new Choice(Key.D1, Key.NumPad1, "Race", Page.Race),
-            new Choice(Key.D2, Key.NumPad2, "Kwalificatie en training", Page.Qualify), new Choice(Key.D3, Key.NumPad3, "Pit", Page.Pit),
+            new Choice(Key.D0, Key.NumPad0, "Switch pages automatically", null), new Choice(Key.D1, Key.NumPad1, "Race", Page.Race),
+            new Choice(Key.D2, Key.NumPad2, "Practice and qualifying", Page.Qualify), new Choice(Key.D3, Key.NumPad3, "Pits", Page.Pit),
         };
     }
 
-    /// <summary>Where a block sits in the grid of a page.</summary>
-    sealed record Cell(Func<Block> Make, int Col, int Row, int Cols, int Rows);
+    /// <summary>Where a tile sits in the grid of a page.</summary>
+    sealed record Cell(Func<Sheet, Tile> Make, int Col, int Row, int Cols, int Rows);
 
-    sealed record Layout(int Cols, int Rows, Cell[] Cells)
+    /// <summary>A page: a grid with tiles that fills the screen without overlap.</summary>
+    sealed record Layout(int Cols, int Rows, Cell[] Cells, double Scale = 1)
     {
-        static Cell At<T>(int col, int row, int cols, int rows) where T : Block, new() { return new Cell(() => new T(), col, row, cols, rows); }
+        /// <summary>A small screen you read while driving: bigger titles and rows.</summary>
+        const double Driving = 1.35;
+        static Cell At(Func<Tile> make, int col, int row, int cols, int rows) { return new Cell(sheet => make(), col, row, cols, rows); }
+        static Cell At(Func<Func<LapLog>, Tile> make, int col, int row, int cols, int rows) { return new Cell(sheet => make(() => sheet.Laps), col, row, cols, rows); }
 
-        // the dashboards for beside you: a line about the session on top, the rest below it
-        static Layout Wide(params Cell[] cells) { return new Layout(24, 16, cells.Prepend(At<SessionBlock>(0, 0, 24, 2)).ToArray()); }
-        static Layout Tall(params Cell[] cells) { return new Layout(12, 24, cells.Prepend(At<SessionBlock>(0, 0, 12, 2)).ToArray()); }
+        static Layout Wide(params Cell[] cells) { return new Layout(24, 27, cells.Prepend(At(Tiles.Bar, 0, 0, 24, 1)).ToArray()); }
+        static Layout Tall(params Cell[] cells) { return new Layout(12, 48, cells.Prepend(At(Tiles.Bar, 0, 0, 12, 1)).ToArray()); }
+
+        // the numbers on top: what you look for most often, always in the same place
+        static Tile Race12() { return Tiles.Numbers(12, "position", "lap", "time", "leader", "ahead", "behind", "last", "best", "fuel", "fuellaps", "incidents:dq", "togo"); }
+        static Tile Race6x2() { return Tiles.Numbers(6, "position", "lap", "time", "leader", "ahead", "behind", "last", "best", "fuel", "fuellaps", "incidents:dq", "togo"); }
+        static Tile Field12() { return Tiles.Numbers(12, "position", "position:overall_total", "lap", "time", "leader", "ahead", "behind", "last", "best", "sof", "cars", "incidents:dq"); }
 
         public static Layout For(Page page, bool portrait)
         {
             switch (page)
             {
-                case Page.Race:
-                    return portrait
-                        ? new Layout(2, 20, new[] { At<DriveBlock>(0, 0, 2, 5), At<PositionBlock>(0, 5, 1, 4), At<LapsBlock>(1, 5, 1, 4), At<GapsBlock>(0, 9, 1, 4), At<FuelBlock>(1, 9, 1, 4), At<RelativeBlock>(0, 13, 2, 5), At<FlagBlock>(0, 18, 1, 2), At<WeatherBlock>(1, 18, 1, 2) })
-                        : new Layout(10, 12, new[] { At<PositionBlock>(0, 0, 3, 4), At<GapsBlock>(0, 4, 3, 3), At<DriveBlock>(3, 0, 4, 7), At<LapsBlock>(7, 0, 3, 4), At<FuelBlock>(7, 4, 3, 4), At<RelativeBlock>(0, 7, 7, 5), At<FlagBlock>(7, 8, 3, 2), At<WeatherBlock>(7, 10, 3, 2) });
-                case Page.Qualify:
-                    return portrait
-                        ? new Layout(2, 20, new[] { At<DeltaBlock>(0, 0, 2, 3), At<DriveBlock>(0, 3, 2, 4), At<PositionBlock>(0, 7, 1, 4), At<LapsBlock>(1, 7, 1, 4), At<BestLapsBlock>(0, 11, 1, 7), At<FuelBlock>(1, 11, 1, 4), At<RelativeBlock>(1, 15, 1, 3), At<FlagBlock>(0, 18, 1, 2), At<WeatherBlock>(1, 18, 1, 2) })
-                        : new Layout(10, 12, new[] { At<PositionBlock>(0, 0, 3, 4), At<BestLapsBlock>(0, 4, 3, 8), At<DeltaBlock>(3, 0, 4, 3), At<DriveBlock>(3, 3, 4, 5), At<RelativeBlock>(3, 8, 4, 4), At<LapsBlock>(7, 0, 3, 4), At<FuelBlock>(7, 4, 3, 4), At<FlagBlock>(7, 8, 3, 2), At<WeatherBlock>(7, 10, 3, 2) });
-                case Page.Pit:
-                    return portrait
-                        ? new Layout(2, 20, new[] { At<PitSpeedBlock>(0, 0, 2, 6), At<PitBoxBlock>(0, 6, 2, 3), At<PitServiceBlock>(0, 9, 2, 4), At<FuelBlock>(0, 13, 1, 5), At<PositionBlock>(1, 13, 1, 5), At<FlagBlock>(0, 18, 1, 2), At<WeatherBlock>(1, 18, 1, 2) })
-                        : new Layout(10, 12, new[] { At<PitSpeedBlock>(0, 0, 5, 7), At<PitBoxBlock>(5, 0, 5, 3), At<PitServiceBlock>(5, 3, 5, 4), At<FuelBlock>(0, 7, 4, 5), At<PositionBlock>(4, 7, 3, 5), At<FlagBlock>(7, 7, 3, 2), At<WeatherBlock>(7, 9, 3, 3) });
                 case Page.Overview:
                     return portrait
-                        ? Tall(At<StandingsBlock>(0, 2, 12, 9), At<TrackMapBlock>(0, 11, 6, 5), At<DuelBlock>(6, 11, 6, 5), At<FuelBlock>(0, 16, 6, 3), At<SectorsBlock>(6, 16, 6, 3), At<InputsBlock>(0, 19, 6, 3), At<TiresBlock>(6, 19, 6, 3), At<CarSettingsBlock>(0, 22, 8, 2), At<FlagBlock>(8, 22, 4, 2))
-                        : Wide(At<DuelBlock>(0, 2, 6, 6), At<FuelBlock>(0, 8, 6, 5), At<FlagBlock>(0, 13, 6, 3), At<StandingsBlock>(6, 2, 11, 11), At<TrackMapBlock>(17, 2, 7, 7), At<SectorsBlock>(17, 9, 7, 4), At<InputsBlock>(6, 13, 6, 3), At<TiresBlock>(12, 13, 5, 3), At<CarSettingsBlock>(17, 13, 7, 3));
+                        ? Tall(At(Race6x2, 0, 1, 12, 5), At(() => Tiles.Standings(false), 0, 6, 12, 15), At(() => Tiles.Relative(), 0, 21, 6, 9), At(Tiles.Map, 6, 21, 6, 9),
+                            At(() => Tiles.Duel(true), 0, 30, 6, 5), At(() => Tiles.Duel(false), 6, 30, 6, 5), At(() => Tiles.Fuel(), 0, 35, 6, 6), At(Tiles.Sectors, 6, 35, 3, 6), At(Tiles.Weather, 9, 35, 3, 6),
+                            At(Tiles.Delta, 0, 41, 3, 4), At(Tiles.Flag, 0, 45, 3, 3), At(Tiles.Tires, 3, 41, 5, 7), At(Tiles.Settings, 8, 41, 4, 4), At(Tiles.Traffic, 8, 45, 4, 3))
+                        : Wide(At(Race12, 0, 1, 24, 3), At(() => Tiles.Standings(false), 7, 4, 10, 15), At(() => Tiles.Relative(), 0, 4, 7, 9), At(() => Tiles.Fuel(), 0, 13, 7, 7),
+                            At(Tiles.Map, 17, 4, 7, 9), At(() => Tiles.Duel(true), 17, 13, 7, 5), At(() => Tiles.Duel(false), 17, 18, 7, 5),
+                            At(Tiles.Flag, 0, 20, 3, 3), At(Tiles.Traffic, 3, 20, 4, 3), At(Tiles.Delta, 0, 23, 3, 4), At(Tiles.Settings, 3, 23, 4, 4),
+                            At(Tiles.Weather, 7, 19, 10, 3), At(Tiles.Tires, 7, 22, 6, 5), At(Tiles.Sectors, 13, 22, 4, 5), At(() => Tiles.Inputs(false), 17, 23, 7, 4));
                 case Page.Field:
                     return portrait
-                        ? Tall(At<StandingsBlock>(0, 2, 12, 14), At<RelativeBlock>(0, 16, 6, 8), At<BestLapsBlock>(6, 16, 6, 8))
-                        : Wide(At<StandingsBlock>(0, 2, 17, 14), At<RelativeBlock>(17, 2, 7, 7), At<BestLapsBlock>(17, 9, 7, 7));
+                        ? Tall(At(Race6x2, 0, 1, 12, 5), At(() => Tiles.Standings(true), 0, 6, 12, 24), At(Tiles.Pace, 0, 30, 12, 9), At(() => Tiles.Fastest(), 0, 39, 6, 9), At(Tiles.Classes, 6, 39, 6, 5), At(Tiles.Flag, 6, 44, 6, 4))
+                        : Wide(At(Field12, 0, 1, 24, 3), At(() => Tiles.Standings(true), 0, 4, 15, 23), At(Tiles.Pace, 15, 4, 9, 10), At(() => Tiles.Fastest(), 15, 14, 4, 13), At(Tiles.Classes, 19, 14, 5, 4), At(() => Tiles.Duel(true), 19, 18, 5, 5), At(() => Tiles.Duel(false), 19, 23, 5, 4));
                 case Page.Strategy:
                     return portrait
-                        ? Tall(At<FuelBlock>(0, 2, 6, 6), At<FuelLapsBlock>(6, 2, 6, 6), At<RejoinBlock>(0, 8, 12, 6), At<LapsBlock>(0, 14, 6, 5), At<PitServiceBlock>(6, 14, 6, 5), At<TiresBlock>(0, 19, 12, 5))
-                        : Wide(At<FuelBlock>(0, 2, 8, 7), At<FuelLapsBlock>(8, 2, 8, 7), At<RejoinBlock>(16, 2, 8, 7), At<LapsBlock>(0, 9, 8, 7), At<PitServiceBlock>(8, 9, 8, 7), At<TiresBlock>(16, 9, 8, 7));
+                        ? Tall(At(Race6x2, 0, 1, 12, 5), At(() => Tiles.Fuel(), 0, 6, 6, 8), At(Tiles.FuelLaps, 6, 6, 6, 8), At(Tiles.Rejoin, 0, 14, 6, 5), At(Tiles.PitMenu, 6, 14, 6, 5),
+                            At(Tiles.FuelDelta, 0, 19, 6, 5), At(Tiles.Weather, 6, 19, 6, 5), At(Tiles.Pace, 0, 24, 12, 10), At(Tiles.Laps, 0, 34, 6, 14), At(Tiles.LapChart, 6, 34, 6, 6), At(Tiles.Tires, 6, 40, 6, 8))
+                        : Wide(At(Race12, 0, 1, 24, 3), At(() => Tiles.Fuel(), 0, 4, 7, 8), At(Tiles.FuelLaps, 7, 4, 8, 8), At(Tiles.Rejoin, 15, 4, 9, 5), At(Tiles.PitMenu, 15, 9, 9, 3),
+                            At(Tiles.FuelDelta, 0, 12, 7, 5), At(Tiles.Pace, 7, 12, 10, 9), At(Tiles.Laps, 17, 12, 7, 9),
+                            At(Tiles.Weather, 0, 17, 7, 5), At(Tiles.Flag, 0, 22, 7, 5), At(Tiles.LapChart, 7, 21, 10, 6), At(Tiles.Tires, 17, 21, 7, 6));
                 case Page.Track:
                     return portrait
-                        ? Tall(At<TrackMapBlock>(0, 2, 12, 11), At<FlagBlock>(0, 13, 6, 3), At<TrafficBlock>(6, 13, 6, 3), At<RelativeBlock>(0, 16, 12, 8))
-                        : Wide(At<TrackMapBlock>(0, 2, 14, 14), At<FlagBlock>(14, 2, 10, 3), At<TrafficBlock>(14, 5, 10, 3), At<RelativeBlock>(14, 8, 10, 8));
+                        ? Tall(At(Race6x2, 0, 1, 12, 5), At(Tiles.Map, 0, 6, 12, 16), At(Tiles.Flag, 0, 22, 5, 5), At(Tiles.Traffic, 5, 22, 7, 5),
+                            At(() => Tiles.Relative(true), 0, 27, 9, 12), At(Tiles.Radar, 9, 27, 3, 12), At(() => Tiles.Corners(true), 0, 39, 6, 9), At(Tiles.Sectors, 6, 39, 3, 9), At(Tiles.Weather, 9, 39, 3, 9))
+                        : Wide(At(Race12, 0, 1, 24, 3), At(Tiles.Map, 0, 4, 13, 17), At(() => Tiles.Relative(true), 13, 4, 9, 11), At(Tiles.Radar, 22, 4, 2, 11),
+                            At(Tiles.Flag, 13, 15, 4, 4), At(Tiles.Traffic, 17, 15, 7, 4), At(() => Tiles.Corners(true), 13, 19, 7, 8), At(Tiles.Weather, 20, 19, 4, 8),
+                            At(Tiles.Sectors, 0, 21, 4, 6), At(Tiles.Delta, 4, 21, 4, 6), At(Tiles.Settings, 8, 21, 5, 6));
+                case Page.Car:
+                    return portrait
+                        ? Tall(At(Tiles.Drive, 0, 1, 12, 8), At(() => Tiles.Inputs(true), 0, 9, 12, 8), At(Tiles.Delta, 0, 17, 6, 5), At(Tiles.Settings, 6, 17, 6, 5), At(Tiles.Sectors, 0, 22, 4, 8), At(() => Tiles.Corners(true), 4, 22, 8, 8),
+                            At(Tiles.Tires, 0, 30, 6, 9), At(Tiles.Weather, 6, 30, 6, 9), At(Tiles.Laps, 0, 39, 6, 9), At(Tiles.LapChart, 6, 39, 6, 9))
+                        : Wide(At(Tiles.Drive, 0, 1, 8, 9), At(() => Tiles.Inputs(true), 8, 1, 16, 9), At(Tiles.Delta, 0, 10, 4, 5), At(Tiles.Settings, 4, 10, 6, 5), At(Tiles.Sectors, 0, 15, 4, 6), At(() => Tiles.Corners(true), 4, 15, 6, 12),
+                            At(Tiles.FuelDelta, 0, 21, 4, 6), At(Tiles.Tires, 10, 10, 7, 10), At(Tiles.Weather, 10, 20, 7, 7), At(Tiles.Laps, 17, 10, 7, 10), At(Tiles.LapChart, 17, 20, 7, 7));
+                case Page.Race:
+                    return portrait
+                        ? new Layout(12, 40, new[] { At(Drive4x2, 0, 0, 12, 5), At(Tiles.Drive, 0, 5, 12, 8), At(Tiles.Delta, 0, 13, 6, 5), At(Tiles.Flag, 6, 13, 6, 5), At(() => Tiles.Relative(false, 18), 0, 18, 12, 12), At(() => Tiles.Fuel(false), 0, 30, 12, 5), At(Tiles.Traffic, 0, 35, 7, 5), At(Tiles.Settings, 7, 35, 5, 5) }, Driving)
+                        : new Layout(24, 24, new[] { At(Drive8, 0, 0, 24, 4), At(Tiles.Drive, 8, 4, 8, 10), At(() => Tiles.Relative(false, 18), 0, 4, 8, 14), At(() => Tiles.Fuel(false), 16, 4, 8, 6), At(Tiles.Delta, 16, 10, 4, 6), At(Tiles.Sectors, 20, 10, 4, 8), At(Tiles.Flag, 16, 16, 4, 8), At(Tiles.Settings, 20, 18, 4, 6), At(() => Tiles.Inputs(false), 8, 14, 8, 5), At(Tiles.Traffic, 8, 19, 8, 5), At(() => Tiles.Duel(true), 0, 18, 8, 6) }, Driving);
+                case Page.Qualify:
+                    return portrait
+                        ? new Layout(12, 40, new[] { At(Drive4x2, 0, 0, 12, 5), At(Tiles.Drive, 0, 5, 12, 8), At(Tiles.Delta, 0, 13, 6, 7), At(Tiles.Sectors, 6, 13, 6, 7), At(() => Tiles.Fastest(18), 0, 20, 7, 14), At(Tiles.Flag, 7, 20, 5, 7), At(Tiles.Weather, 7, 27, 5, 7), At(() => Tiles.Fuel(false), 0, 34, 7, 6), At(Tiles.Settings, 7, 34, 5, 6) }, Driving)
+                        : new Layout(24, 24, new[] { At(Drive8, 0, 0, 24, 4), At(Tiles.Drive, 8, 4, 8, 10), At(Tiles.Delta, 0, 4, 8, 7), At(Tiles.Sectors, 0, 11, 8, 13), At(() => Tiles.Fastest(18), 16, 4, 8, 14), At(() => Tiles.Inputs(false), 8, 14, 8, 5), At(() => Tiles.Fuel(false), 8, 19, 8, 5), At(Tiles.Flag, 16, 18, 4, 6), At(Tiles.Settings, 20, 18, 4, 6) }, Driving);
                 default:
                     return portrait
-                        ? Tall(At<DriveBlock>(0, 2, 12, 6), At<InputsBlock>(0, 8, 12, 4), At<TiresBlock>(0, 12, 6, 6), At<CarSettingsBlock>(6, 12, 6, 6), At<SectorsBlock>(0, 18, 6, 6), At<WeatherBlock>(6, 18, 6, 6))
-                        : Wide(At<DriveBlock>(0, 2, 10, 8), At<InputsBlock>(10, 2, 14, 8), At<TiresBlock>(0, 10, 8, 6), At<CarSettingsBlock>(8, 10, 8, 6), At<SectorsBlock>(16, 10, 8, 4), At<WeatherBlock>(16, 14, 8, 2));
+                        ? new Layout(12, 40, new[] { At(Drive4x2, 0, 0, 12, 5), At(Tiles.PitSpeed, 0, 5, 12, 10), At(Tiles.PitAssist, 0, 15, 12, 6), At(Tiles.PitMenu, 0, 21, 12, 5), At(() => Tiles.Fuel(), 0, 26, 12, 8), At(Tiles.Flag, 0, 34, 5, 6), At(Tiles.Weather, 5, 34, 7, 6) }, Driving)
+                        : new Layout(24, 24, new[] { At(Drive8, 0, 0, 24, 4), At(Tiles.PitSpeed, 0, 4, 12, 12), At(Tiles.PitAssist, 12, 4, 12, 7), At(Tiles.PitMenu, 12, 11, 12, 5), At(() => Tiles.Fuel(), 0, 16, 9, 8), At(Tiles.Tires, 9, 16, 9, 8), At(Tiles.Flag, 18, 16, 6, 8) }, Driving);
             }
         }
+
+        static Tile Drive8() { return Tiles.Numbers(8, "position", "lap", "time:remain", "ahead", "behind", "last", "fuellaps", "incidents:count"); }
+        static Tile Drive4x2() { return Tiles.Numbers(4, "position", "lap", "time:remain", "ahead", "behind", "last", "fuellaps", "incidents:count"); }
     }
 }
