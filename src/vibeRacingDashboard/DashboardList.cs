@@ -59,7 +59,7 @@ namespace vibeRacingDashboard
             all.Children.Add(top);
             all.Children.Add(new ScrollViewer { Content = cards, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             Content = all;
-            cards.SizeChanged += (s, e) => cards.Columns = Math.Max(1, (int)(cards.ActualWidth / CardWidth));
+            cards.SizeChanged += (s, e) => { int fit = (int)(cards.ActualWidth / CardWidth); cards.Columns = fit >= 6 ? 6 : Math.Clamp(fit, 1, 3); };
             // only while it can be seen: a program holds on to pages that aren't shown
             Loaded += (s, e) => { module.Changed -= Fill; module.Changed += Fill; Fill(); };
             Unloaded += (s, e) => module.Changed -= Fill;
@@ -103,7 +103,8 @@ namespace vibeRacingDashboard
             picture.SizeChanged += (s, e) => { double h = Math.Round(picture.ActualWidth * 9 / 16); if (Math.Abs(picture.Height - h) > 0.5 || double.IsNaN(picture.Height)) picture.Height = h; };
             picture.MouseLeftButtonUp += (s, e) => module.Show(d);
 
-            var box = new StackPanel { Margin = new Thickness(14, 12, 14, 14) };
+            var box = new DockPanel { Margin = new Thickness(14, 12, 14, 14) };
+            var text = new StackPanel();
             var head = new DockPanel();
             if (open)
             {
@@ -116,10 +117,9 @@ namespace vibeRacingDashboard
                 head.Children.Add(chip);
             }
             head.Children.Add(new TextBlock { Text = Pages.Name(d), FontSize = 16, FontWeight = FontWeights.SemiBold });
-            box.Children.Add(head);
+            text.Children.Add(head);
             var about = Muted(Pages.About(d), new Thickness(0, 3, 0, 12));
-            about.MinHeight = 35;
-            box.Children.Add(about);
+            text.Children.Add(about);
 
             var line = new DockPanel();
             var button = new Button { Name = "button" + d, Content = open ? "Close" : "Open", Width = 84, Margin = new Thickness(10, 0, 0, 0) };
@@ -138,13 +138,17 @@ namespace vibeRacingDashboard
             where.SelectedIndex = at;
             where.SelectionChanged += (s, e) => { if (!filling && where.SelectedItem is ComboBoxItem i) module.Place(d, i.Tag as ScreenInfo); };
             line.Children.Add(where);
+            // the buttons at the bottom, on one line for all cards next to each other
+            DockPanel.SetDock(line, Dock.Bottom);
             box.Children.Add(line);
+            box.Children.Add(text);
             foreach (var c in new Control[] { button, where }) if (c.Name == focus) c.Loaded += (s, e) => c.Focus();
 
-            var all = new StackPanel();
+            var all = new DockPanel();
+            DockPanel.SetDock(picture, Dock.Top);
             all.Children.Add(picture);
             all.Children.Add(box);
-            var card = new Border { Child = all, Margin = new Thickness(8), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top };
+            var card = new Border { Child = all, Margin = new Thickness(8), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1) };
             card.SetResourceReference(Border.BackgroundProperty, "Card");
             void Edge() { card.SetResourceReference(Border.BorderBrushProperty, open || card.IsMouseOver ? "Accent" : "CardBorder"); }
             card.MouseEnter += (s, e) => Edge();

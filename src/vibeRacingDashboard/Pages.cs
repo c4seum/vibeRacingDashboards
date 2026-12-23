@@ -42,7 +42,7 @@ namespace vibeRacingDashboard
                 Dash.Strategy => "Fuel, pit stops, tires and the pace of your class.",
                 Dash.Track => "Track map, traffic, flags and corner speeds.",
                 Dash.Car => "Pedals, delta, sectors, tires and car settings.",
-                _ => "For a small screen behind the wheel. Switches between race, qualifying and pits.",
+                _ => "For a small screen. Switches between race, qualifying and pits.",
             };
         }
 

@@ -46,7 +46,8 @@ namespace vibeRacingDashboard
             using var module = DashboardModule.Open(null, Front, () => main?.Close(), folder);
             if (module == null) return 0;   // the running one shows its window
             module.Demo = args.Contains("--demo");
-            main = new Window { Title = Name, Content = module.CreateList(), Width = 1180, Height = 880, MinWidth = 420, MinHeight = 360, WindowStartupLocation = WindowStartupLocation.CenterScreen, UseLayoutRounding = true };
+            main = new Window { Title = Name, Content = module.CreateList(), Width = 1180, Height = 880, MinWidth = 420, MinHeight = 360, WindowStartupLocation = WindowStartupLocation.CenterScreen, UseLayoutRounding = true, Icon = DashWindow.AppIcon };
+            main.SourceInitialized += (s, e) => vibeRacingOverlays.App.UI.ThemeManager.ApplyTitleBar(main);
             main.SetResourceReference(Control.BackgroundProperty, "Bg");
             // before the windows of the dashboards close by themselves: that would count as closed by the user
             main.Closing += (s, e) => module.Dispose();

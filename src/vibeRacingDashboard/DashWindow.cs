@@ -3,8 +3,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using vibeRacingOverlays.App.Panels;
+using vibeRacingOverlays.App.UI;
 using vibeRacingOverlays.Data.Model;
 
 namespace vibeRacingDashboard
@@ -20,6 +22,9 @@ namespace vibeRacingDashboard
         bool hiddenByUs;
         public readonly Dash Dash;
 
+        /// <summary>For the taskbar, also when another program shows the dashboards.</summary>
+        internal static readonly ImageSource AppIcon = BitmapFrame.Create(new Uri("pack://application:,,,/vibeRacingDashboard;component/app.ico"));
+
         public DashWindow(DashboardModule module, Dash dash)
         {
             this.module = module;
@@ -27,6 +32,7 @@ namespace vibeRacingDashboard
             view.Laps = module.Laps;
             SetPage();
             Title = Pages.Name(dash);
+            Icon = AppIcon;
             Content = view;
             Background = Theme.BackBrush;
             ShowActivated = false;
@@ -39,7 +45,7 @@ namespace vibeRacingDashboard
             KeyDown += OnKey;
             // the processor draws it, so the graphics card is left to iRacing: 0% instead of 0.5 to 1.3% of the card, for
             // 3 to 17% of one processor core (full screen on 2560x1440, demo race). The overlays do the same
-            SourceInitialized += (s, e) => { ((HwndSource)PresentationSource.FromVisual(this)).CompositionTarget.RenderMode = RenderMode.SoftwareOnly; StartPosition(); Apply(); };
+            SourceInitialized += (s, e) => { ((HwndSource)PresentationSource.FromVisual(this)).CompositionTarget.RenderMode = RenderMode.SoftwareOnly; ThemeManager.ApplyTitleBar(this); StartPosition(); Apply(); };
         }
 
         DashSettings Settings { get { return module.Settings(Dash); } }

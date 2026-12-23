@@ -9,6 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>vibeRacingDashboard</AssemblyName>
     <RootNamespace>vibeRacingDashboard</RootNamespace>
     <Version>0.3.0</Version>
@@ -19,7 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="Previews\*.png" />
+    <Resource Include="app.ico;Previews\*.png" />
   </ItemGroup>
 
   <ItemGroup>
