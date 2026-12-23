@@ -7,7 +7,7 @@ using vibeRacingOverlays.Data.Telemetry;
 namespace vibeRacingDashboard
 {
     // Cars are shown by number, position and class. Never by name or customer id: iRacing wants consent for that
-    // (docs/plan.md, chapter 7).
+    // (the plan of vibeRacingHub, chapter 7).
 
     sealed class PositionBlock : Block<PositionBlock.Data>
     {

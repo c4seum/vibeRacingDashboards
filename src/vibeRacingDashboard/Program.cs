@@ -39,11 +39,14 @@ namespace vibeRacingDashboard
 
             Window main = null;
             void Front() { if (main == null) return; if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal; main.Activate(); }
-            using var module = DashboardModule.Open(null, Front, () => app.Shutdown(), folder);
+            using var module = DashboardModule.Open(null, Front, () => main?.Close(), folder);
             if (module == null) return 0;   // the running one shows its window
             module.Demo = args.Contains("--demo");
             main = new Window { Title = Name, Content = module.CreateList(), Width = 1080, Height = 800, MinWidth = 420, MinHeight = 360, WindowStartupLocation = WindowStartupLocation.CenterScreen, UseLayoutRounding = true };
             main.SetResourceReference(Control.BackgroundProperty, "Bg");
+            // before the windows of the dashboards close by themselves: that would count as closed by the user
+            main.Closing += (s, e) => module.Dispose();
+            app.SessionEnding += (s, e) => module.Dispose();
             // the dashboards from last time are back: the list then only waits in the taskbar
             if (module.Start() > 0) { main.WindowState = WindowState.Minimized; main.ShowActivated = false; }
             app.Run(main);
