@@ -1,0 +1,37 @@
+# Bouwuitvoer
+bin/
+obj/
+artifacts/
+dist/
+publish/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Claude Code: persoonlijke instellingen
+.claude/settings.local.json
+
+# Geheimen en lokale instellingen (nooit in de repository)
+.env
+.env.*
+*.pfx
+*.snk
+secrets.json
+settings.local.json
+
+# Eigen race-, team- en telemetriegegevens
+*.vrevent.json
+*.vrteam.json
+*.ibt
+*.sto
+local-data/
+metingen/
+
+# Logs en Windows
+*.log
+Thumbs.db
+desktop.ini

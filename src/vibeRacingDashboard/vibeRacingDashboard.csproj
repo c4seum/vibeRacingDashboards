@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The dashboards: a program of its own, and at the same time a library that vibeRacingHub shows on a tab. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- .NET 10 once its SDK is on the build PC -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>vibeRacingDashboard</AssemblyName>
+    <RootNamespace>vibeRacingDashboard</RootNamespace>
+    <Version>0.2.0</Version>
+    <Product>vibeRacingDashboard</Product>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- vibeRacingHub sets this to its own copy: overlays and dashboards then share one engine -->
+    <OverlaysSource Condition="'$(OverlaysSource)' == ''">$(MSBuildThisFileDirectory)..\..\external\vibeRacingOverlays\src\</OverlaysSource>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(OverlaysSource)vibeRacingOverlays.Data\vibeRacingOverlays.Data.csproj" />
+    <InternalsVisibleTo Include="vibeRacingDashboard.Tests" />
+    <InternalsVisibleTo Include="vibeRacingHub.Tests" />
+    <InternalsVisibleTo Include="vibeRacingFpsTest" />
+    <InternalsVisibleTo Include="vibeRacingWidgetTest" />
+  </ItemGroup>
+
+</Project>
